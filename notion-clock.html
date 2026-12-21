@@ -20,7 +20,7 @@
         .clock {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
         }
 
         .unit {
@@ -30,112 +30,92 @@
 
         .digit-wrap {
             position: relative;
-            width: 52px;
-            height: 70px;
-            perspective: 200px;
+            width: 56px;
+            height: 72px;
         }
 
-        /* static halves */
         .top, .bottom {
             position: absolute;
             width: 100%;
-            height: 50%;
+            height: 36px;
             overflow: hidden;
             background: #f5ede0;
-            border-radius: 0;
-            display: flex;
-            align-items: flex-end;
-            justify-content: center;
+        }
+
+        .top {
+            top: 0;
             border-radius: 8px 8px 0 0;
         }
 
         .bottom {
-            top: 50%;
-            align-items: flex-start;
+            bottom: 0;
             border-radius: 0 0 8px 8px;
-            border-top: 1px solid #e0d0bc;
+            border-top: 1.5px solid rgba(107,76,42,0.12);
         }
 
-        .top span, .bottom span {
-            font-size: 46px;
+        .top span {
+            display: block;
+            height: 72px;
+            line-height: 72px;
+            font-size: 50px;
             font-weight: 700;
             color: #6b4c2a;
-            line-height: 70px;
-            letter-spacing: -2px;
-            display: block;
-            margin-top: -35px;
+            text-align: center;
+            letter-spacing: -1px;
         }
 
         .bottom span {
-            margin-top: 0;
-            margin-bottom: -35px;
-        }
-
-        /* flipping halves */
-        .flip-top, .flip-bottom {
-            position: absolute;
-            width: 100%;
-            height: 50%;
-            overflow: hidden;
-            background: #f5ede0;
-            display: flex;
-            align-items: flex-end;
-            justify-content: center;
-            transform-origin: bottom center;
-            transform-style: preserve-3d;
-            backface-visibility: hidden;
-            border-radius: 8px 8px 0 0;
-        }
-
-        .flip-bottom {
-            top: 50%;
-            align-items: flex-start;
-            transform-origin: top center;
-            border-radius: 0 0 8px 8px;
-            border-top: 1px solid #e0d0bc;
-        }
-
-        .flip-top span, .flip-bottom span {
-            font-size: 46px;
+            display: block;
+            height: 72px;
+            line-height: 72px;
+            font-size: 50px;
             font-weight: 700;
             color: #6b4c2a;
-            line-height: 70px;
-            letter-spacing: -2px;
+            text-align: center;
+            letter-spacing: -1px;
+            position: relative;
+            top: -36px;
+        }
+
+        /* animated flap */
+        .flap {
+            position: absolute;
+            width: 100%;
+            height: 36px;
+            overflow: hidden;
+            background: #f5ede0;
+            transform-origin: bottom center;
+            border-radius: 8px 8px 0 0;
+            display: none;
+        }
+
+        .flap span {
             display: block;
-            margin-top: -35px;
+            height: 72px;
+            line-height: 72px;
+            font-size: 50px;
+            font-weight: 700;
+            color: #6b4c2a;
+            text-align: center;
+            letter-spacing: -1px;
         }
 
-        .flip-bottom span {
-            margin-top: 0;
-            margin-bottom: -35px;
+        .flap.go {
+            display: block;
+            animation: flapDown 0.35s ease-in forwards;
         }
 
-        .flip-top.go {
-            animation: flipTop 0.3s ease-in forwards;
-        }
-
-        .flip-bottom.go {
-            animation: flipBottom 0.3s ease-out 0.15s forwards;
-            transform: rotateX(90deg);
-        }
-
-        @keyframes flipTop {
+        @keyframes flapDown {
             from { transform: rotateX(0deg); }
             to   { transform: rotateX(-90deg); }
         }
 
-        @keyframes flipBottom {
-            from { transform: rotateX(90deg); }
-            to   { transform: rotateX(0deg); }
-        }
-
         .colon {
-            font-size: 46px;
+            font-size: 42px;
             font-weight: 700;
             color: #c4a06a;
-            line-height: 70px;
+            line-height: 72px;
             align-self: center;
-            margin-bottom: 4px;
         }
 
         .ampm {
@@ -143,9 +123,8 @@
             font-weight: 700;
             color: #c4a06a;
             letter-spacing: 1px;
-            text-transform: uppercase;
             align-self: flex-end;
-            padding-bottom: 10px;
+            padding-bottom: 8px;
         }
     </style>
 </head>
@@ -164,47 +143,37 @@
             wrap.innerHTML = `
                 <div class="top"><span>${val}</span></div>
                 <div class="bottom"><span>${val}</span></div>
-                <div class="flip-top"><span>${val}</span></div>
-                <div class="flip-bottom"><span>${val}</span></div>
+                <div class="flap"><span>${val}</span></div>
             `;
             return wrap;
         }
 
-        function buildUnit(container, str) {
-            container.innerHTML = '';
-            for (const ch of str) {
-                container.appendChild(makeDigit(ch));
-            }
+        function buildUnit(el, str) {
+            el.innerHTML = '';
+            for (const ch of str) el.appendChild(makeDigit(ch));
         }
 
         function flipDigit(wrap, newVal) {
-            const top = wrap.querySelector('.top span');
-            const bottom = wrap.querySelector('.bottom span');
-            const flipTop = wrap.querySelector('.flip-top');
-            const flipBottom = wrap.querySelector('.flip-bottom');
-            const ftSpan = flipTop.querySelector('span');
-            const fbSpan = flipBottom.querySelector('span');
+            const topSpan  = wrap.querySelector('.top span');
+            const botSpan  = wrap.querySelector('.bottom span');
+            const flap     = wrap.querySelector('.flap');
+            const flapSpan = flap.querySelector('span');
 
-            const oldVal = top.textContent;
-            if (oldVal === newVal) return;
+            if (topSpan.textContent === newVal) return;
 
-            ftSpan.textContent = oldVal;
-            fbSpan.textContent = newVal;
-
-            flipTop.classList.remove('go');
-            flipBottom.classList.remove('go');
-            void flipTop.offsetWidth;
-
-            flipTop.classList.add('go');
-            flipBottom.classList.add('go');
+            flapSpan.textContent = topSpan.textContent;
+            flap.classList.remove('go');
+            void flap.offsetWidth;
+            flap.classList.add('go');
 
             setTimeout(() => {
-                top.textContent = newVal;
-                bottom.textContent = newVal;
-            }, 300);
+                topSpan.textContent = newVal;
+                botSpan.textContent = newVal;
+                flap.classList.remove('go');
+            }, 350);
         }
 
-        let prev = { h: '', m: '', ap: '' };
+        let built = false;
 
         function tick() {
             const now = new Date();
@@ -217,16 +186,16 @@
             const hEl = document.getElementById('hours');
             const mEl = document.getElementById('minutes');
 
-            if (prev.h === '') {
+            if (!built) {
                 buildUnit(hEl, hStr);
                 buildUnit(mEl, mStr);
+                built = true;
             } else {
                 [...hStr].forEach((ch, i) => flipDigit(hEl.children[i], ch));
                 [...mStr].forEach((ch, i) => flipDigit(mEl.children[i], ch));
             }
 
             document.getElementById('ampm').textContent = ap;
-            prev = { h: hStr, m: mStr, ap };
         }
 
         tick();
