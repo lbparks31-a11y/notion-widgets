@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: transparent;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .widget {
+            text-align: center;
+            width: 100%;
+            max-width: 220px;
+        }
+
+        .location {
+            font-size: 10px;
+            font-weight: 600;
+            color: #bbb;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .icon {
+            font-size: 48px;
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+
+        .temp {
+            font-size: 38px;
+            font-weight: 700;
+            color: #3a3a3a;
+            letter-spacing: -1px;
+            line-height: 1;
+            margin-bottom: 6px;
+        }
+
+        .condition {
+            font-size: 12px;
+            color: #999;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+
+        .loading {
+            font-size: 11px;
+            color: #bbb;
+            letter-spacing: 0.5px;
+        }
+
+        .error {
+            font-size: 11px;
+            color: #c97e84;
+        }
+    </style>
+</head>
+<body>
+    <div class="widget">
+        <div class="location" id="location">Locating...</div>
+        <div class="icon" id="icon"></div>
+        <div class="temp" id="temp"></div>
+        <div class="condition" id="condition"><span class="loading">Loading weather...</span></div>
+    </div>
+
+    <script>
+        const weatherMap = {
+            0:  ['☀️', 'Clear Sky'],
+            1:  ['🌤️', 'Mainly Clear'],
+            2:  ['⛅️', 'Partly Cloudy'],
+            3:  ['☁️', 'Overcast'],
+            45: ['🌫️', 'Foggy'],
+            48: ['🌫️', 'Icy Fog'],
+            51: ['🌦️', 'Light Drizzle'],
+            53: ['🌦️', 'Drizzle'],
+            55: ['🌦️', 'Heavy Drizzle'],
+            61: ['🌧️', 'Light Rain'],
+            63: ['🌧️', 'Rain'],
+            65: ['🌧️', 'Heavy Rain'],
+            71: ['🌨️', 'Light Snow'],
+            73: ['❄️', 'Snow'],
+            75: ['❄️', 'Heavy Snow'],
+            77: ['❄️', 'Snow Grains'],
+            80: ['🌦️', 'Rain Showers'],
+            81: ['🌧️', 'Showers'],
+            82: ['🌧️', 'Heavy Showers'],
+            85: ['🌨️', 'Snow Showers'],
+            86: ['🌨️', 'Heavy Snow Showers'],
+            95: ['⛈️', 'Thunderstorm'],
+            96: ['⛈️', 'Thunderstorm'],
+            99: ['⛈️', 'Thunderstorm']
+        };
+
+        async function getWeather(lat, lon) {
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph`;
+            const res = await fetch(url);
+            const data = await res.json();
+            return data.current;
+        }
+
+        async function getLocation(lat, lon) {
+            const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`;
+            const res = await fetch(url);
+            const data = await res.json();
+            return data.city || data.locality || data.principalSubdivision || 'Your Location';
+        }
+
+        async function init() {
+            if (!navigator.geolocation) {
+                document.getElementById('condition').innerHTML = '<span class="error">Location not supported</span>';
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(async (pos) => {
+                const { latitude: lat, longitude: lon } = pos.coords;
+
+                try {
+                    const [weather, city] = await Promise.all([
+                        getWeather(lat, lon),
+                        getLocation(lat, lon)
+                    ]);
+
+                    const code = weather.weather_code;
+                    const [icon, condition] = weatherMap[code] || ['🌡️', 'Unknown'];
+                    const temp = Math.round(weather.temperature_2m);
+
+                    document.getElementById('location').textContent = city;
+                    document.getElementById('icon').textContent = icon;
+                    document.getElementById('temp').textContent = temp + '°';
+                    document.getElementById('condition').textContent = condition;
+
+                } catch (e) {
+                    document.getElementById('condition').innerHTML = '<span class="error">Could not load weather</span>';
+                }
+
+            }, () => {
+                document.getElementById('location').textContent = '';
+                document.getElementById('condition').innerHTML = '<span class="error">Location access denied</span>';
+            });
+        }
+
+        init();
+    </script>
+</body>
+</html>
