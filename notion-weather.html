@@ -121,37 +121,24 @@
         }
 
         async function init() {
-            if (!navigator.geolocation) {
-                document.getElementById('condition').innerHTML = '<span class="error">Location not supported</span>';
-                return;
+            const lat = 44.9778;
+            const lon = -93.2650;
+            const city = 'Minneapolis, MN';
+
+            try {
+                const weather = await getWeather(lat, lon);
+                const code = weather.weather_code;
+                const [icon, condition] = weatherMap[code] || ['🌡️', 'Unknown'];
+                const temp = Math.round(weather.temperature_2m);
+
+                document.getElementById('location').textContent = city;
+                document.getElementById('icon').textContent = icon;
+                document.getElementById('temp').textContent = temp + '°';
+                document.getElementById('condition').textContent = condition;
+
+            } catch (e) {
+                document.getElementById('condition').innerHTML = '<span class="error">Could not load weather</span>';
             }
-
-            navigator.geolocation.getCurrentPosition(async (pos) => {
-                const { latitude: lat, longitude: lon } = pos.coords;
-
-                try {
-                    const [weather, city] = await Promise.all([
-                        getWeather(lat, lon),
-                        getLocation(lat, lon)
-                    ]);
-
-                    const code = weather.weather_code;
-                    const [icon, condition] = weatherMap[code] || ['🌡️', 'Unknown'];
-                    const temp = Math.round(weather.temperature_2m);
-
-                    document.getElementById('location').textContent = city;
-                    document.getElementById('icon').textContent = icon;
-                    document.getElementById('temp').textContent = temp + '°';
-                    document.getElementById('condition').textContent = condition;
-
-                } catch (e) {
-                    document.getElementById('condition').innerHTML = '<span class="error">Could not load weather</span>';
-                }
-
-            }, () => {
-                document.getElementById('location').textContent = '';
-                document.getElementById('condition').innerHTML = '<span class="error">Location access denied</span>';
-            });
         }
 
         init();
