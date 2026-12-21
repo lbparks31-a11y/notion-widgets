@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clock</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: transparent;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 12px;
+            min-height: 100vh;
+        }
+
+        .clock {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .unit {
+            display: flex;
+            gap: 4px;
+        }
+
+        .digit-wrap {
+            position: relative;
+            width: 52px;
+            height: 70px;
+            perspective: 200px;
+        }
+
+        /* static halves */
+        .top, .bottom {
+            position: absolute;
+            width: 100%;
+            height: 50%;
+            overflow: hidden;
+            background: #f5ede0;
+            border-radius: 0;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .bottom {
+            top: 50%;
+            align-items: flex-start;
+            border-radius: 0 0 8px 8px;
+            border-top: 1px solid #e0d0bc;
+        }
+
+        .top span, .bottom span {
+            font-size: 46px;
+            font-weight: 700;
+            color: #6b4c2a;
+            line-height: 70px;
+            letter-spacing: -2px;
+            display: block;
+            margin-top: -35px;
+        }
+
+        .bottom span {
+            margin-top: 0;
+            margin-bottom: -35px;
+        }
+
+        /* flipping halves */
+        .flip-top, .flip-bottom {
+            position: absolute;
+            width: 100%;
+            height: 50%;
+            overflow: hidden;
+            background: #f5ede0;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            transform-origin: bottom center;
+            transform-style: preserve-3d;
+            backface-visibility: hidden;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .flip-bottom {
+            top: 50%;
+            align-items: flex-start;
+            transform-origin: top center;
+            border-radius: 0 0 8px 8px;
+            border-top: 1px solid #e0d0bc;
+        }
+
+        .flip-top span, .flip-bottom span {
+            font-size: 46px;
+            font-weight: 700;
+            color: #6b4c2a;
+            line-height: 70px;
+            letter-spacing: -2px;
+            display: block;
+            margin-top: -35px;
+        }
+
+        .flip-bottom span {
+            margin-top: 0;
+            margin-bottom: -35px;
+        }
+
+        .flip-top.go {
+            animation: flipTop 0.3s ease-in forwards;
+        }
+
+        .flip-bottom.go {
+            animation: flipBottom 0.3s ease-out 0.15s forwards;
+            transform: rotateX(90deg);
+        }
+
+        @keyframes flipTop {
+            from { transform: rotateX(0deg); }
+            to   { transform: rotateX(-90deg); }
+        }
+
+        @keyframes flipBottom {
+            from { transform: rotateX(90deg); }
+            to   { transform: rotateX(0deg); }
+        }
+
+        .colon {
+            font-size: 46px;
+            font-weight: 700;
+            color: #c4a06a;
+            line-height: 70px;
+            align-self: center;
+            margin-bottom: 4px;
+        }
+
+        .ampm {
+            font-size: 11px;
+            font-weight: 700;
+            color: #c4a06a;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            align-self: flex-end;
+            padding-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="clock">
+        <div class="unit" id="hours"></div>
+        <div class="colon">:</div>
+        <div class="unit" id="minutes"></div>
+        <div class="ampm" id="ampm"></div>
+    </div>
+
+    <script>
+        function makeDigit(val) {
+            const wrap = document.createElement('div');
+            wrap.className = 'digit-wrap';
+            wrap.innerHTML = `
+                <div class="top"><span>${val}</span></div>
+                <div class="bottom"><span>${val}</span></div>
+                <div class="flip-top"><span>${val}</span></div>
+                <div class="flip-bottom"><span>${val}</span></div>
+            `;
+            return wrap;
+        }
+
+        function buildUnit(container, str) {
+            container.innerHTML = '';
+            for (const ch of str) {
+                container.appendChild(makeDigit(ch));
+            }
+        }
+
+        function flipDigit(wrap, newVal) {
+            const top = wrap.querySelector('.top span');
+            const bottom = wrap.querySelector('.bottom span');
+            const flipTop = wrap.querySelector('.flip-top');
+            const flipBottom = wrap.querySelector('.flip-bottom');
+            const ftSpan = flipTop.querySelector('span');
+            const fbSpan = flipBottom.querySelector('span');
+
+            const oldVal = top.textContent;
+            if (oldVal === newVal) return;
+
+            ftSpan.textContent = oldVal;
+            fbSpan.textContent = newVal;
+
+            flipTop.classList.remove('go');
+            flipBottom.classList.remove('go');
+            void flipTop.offsetWidth;
+
+            flipTop.classList.add('go');
+            flipBottom.classList.add('go');
+
+            setTimeout(() => {
+                top.textContent = newVal;
+                bottom.textContent = newVal;
+            }, 300);
+        }
+
+        let prev = { h: '', m: '', ap: '' };
+
+        function tick() {
+            const now = new Date();
+            let h = now.getHours();
+            const ap = h >= 12 ? 'PM' : 'AM';
+            h = h % 12 || 12;
+            const hStr = String(h).padStart(2, '0');
+            const mStr = String(now.getMinutes()).padStart(2, '0');
+
+            const hEl = document.getElementById('hours');
+            const mEl = document.getElementById('minutes');
+
+            if (prev.h === '') {
+                buildUnit(hEl, hStr);
+                buildUnit(mEl, mStr);
+            } else {
+                [...hStr].forEach((ch, i) => flipDigit(hEl.children[i], ch));
+                [...mStr].forEach((ch, i) => flipDigit(mEl.children[i], ch));
+            }
+
+            document.getElementById('ampm').textContent = ap;
+            prev = { h: hStr, m: mStr, ap };
+        }
+
+        tick();
+        setInterval(tick, 1000);
+    </script>
+</body>
+</html>
