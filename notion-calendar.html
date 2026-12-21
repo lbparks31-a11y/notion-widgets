@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendar</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: transparent;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px 16px;
+        }
+
+        .calendar {
+            width: 100%;
+            max-width: 260px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .month-year {
+            font-size: 13px;
+            font-weight: 600;
+            color: #3a3a3a;
+            letter-spacing: 0.4px;
+        }
+
+        .nav-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #aaa;
+            font-size: 18px;
+            line-height: 1;
+            padding: 2px 6px;
+            transition: color 0.15s;
+            border-radius: 4px;
+        }
+
+        .nav-btn:hover {
+            color: #555;
+        }
+
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            margin-bottom: 6px;
+        }
+
+        .weekday {
+            text-align: center;
+            font-size: 9.5px;
+            font-weight: 600;
+            color: #bbb;
+            padding: 3px 0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 1px;
+        }
+
+        .day {
+            text-align: center;
+            font-size: 11.5px;
+            color: #555;
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        .day.empty {
+            pointer-events: none;
+        }
+
+        .day.today {
+            background: #c97e84;
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .day.other-month {
+            color: #ddd;
+        }
+    </style>
+</head>
+<body>
+    <div class="calendar">
+        <div class="header">
+            <button class="nav-btn" onclick="changeMonth(-1)">&#8249;</button>
+            <span class="month-year" id="monthYear"></span>
+            <button class="nav-btn" onclick="changeMonth(1)">&#8250;</button>
+        </div>
+        <div class="weekdays">
+            <div class="weekday">S</div>
+            <div class="weekday">M</div>
+            <div class="weekday">T</div>
+            <div class="weekday">W</div>
+            <div class="weekday">T</div>
+            <div class="weekday">F</div>
+            <div class="weekday">S</div>
+        </div>
+        <div class="days" id="days"></div>
+    </div>
+
+    <script>
+        const today = new Date();
+        let view = new Date(today.getFullYear(), today.getMonth(), 1);
+
+        const months = ['January','February','March','April','May','June',
+                        'July','August','September','October','November','December'];
+
+        function render() {
+            const year = view.getFullYear();
+            const month = view.getMonth();
+            document.getElementById('monthYear').textContent = months[month] + ' ' + year;
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const totalDays = new Date(year, month + 1, 0).getDate();
+            const isCurrent = today.getFullYear() === year && today.getMonth() === month;
+
+            let html = '';
+            for (let i = 0; i < firstDay; i++) {
+                html += '<div class="day empty"></div>';
+            }
+            for (let d = 1; d <= totalDays; d++) {
+                const cls = isCurrent && d === today.getDate() ? ' today' : '';
+                html += `<div class="day${cls}">${d}</div>`;
+            }
+            document.getElementById('days').innerHTML = html;
+        }
+
+        function changeMonth(dir) {
+            view = new Date(view.getFullYear(), view.getMonth() + dir, 1);
+            render();
+        }
+
+        render();
+    </script>
+</body>
+</html>
