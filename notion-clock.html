@@ -75,7 +75,7 @@
 
         .digit-wrap {
             flex: 1;
-            position: relative;
+            position: relative; /* required so .top/.bottom absolute children position correctly */
             min-height: 0;
             min-width: 0;
             perspective: 600px;
@@ -173,30 +173,32 @@
         // Measure actual rendered digit size and set font to fill it
         function setFontSizes() {
             const wrap = document.querySelector('.digit-wrap');
-            if (!wrap) return;
+            if (!wrap) { setTimeout(setFontSizes, 80); return; }
             const H = wrap.offsetHeight;
             const W = wrap.offsetWidth;
-            if (!H || !W) return;
+            if (!H || !W) { setTimeout(setFontSizes, 80); return; }
 
             // cap-height ≈ 73% of font-size; digit char-width ≈ 58% of font-size
-            const fs = Math.min(H / 0.73, W / 0.58) * 0.88;
-            const lineH = H * 2;
+            const fs = Math.min(H / 0.73, W / 0.58) * 0.86;
 
+            // Span height = H (the full digit-wrap height).
+            // .top clips [0, H/2] showing the top half of the centered character.
+            // .bottom span is offset by -(H/2) so its character aligns with the bottom half.
             document.querySelectorAll('.top span, .flap span').forEach(el => {
                 el.style.fontSize   = fs + 'px';
-                el.style.height     = lineH + 'px';
-                el.style.lineHeight = lineH + 'px';
+                el.style.height     = H + 'px';
+                el.style.lineHeight = H + 'px';
             });
             document.querySelectorAll('.bottom span').forEach(el => {
                 el.style.fontSize   = fs + 'px';
-                el.style.height     = lineH + 'px';
-                el.style.lineHeight = lineH + 'px';
+                el.style.height     = H + 'px';
+                el.style.lineHeight = H + 'px';
                 el.style.position   = 'relative';
-                el.style.top        = -H + 'px';
+                el.style.top        = -(H / 2) + 'px';
             });
 
             const sep = document.getElementById('sep');
-            if (sep) sep.style.fontSize = Math.max(8, H * 0.2) + 'px';
+            if (sep) sep.style.fontSize = Math.max(8, H * 0.18) + 'px';
         }
 
         function flipDigit(wrap, newVal) {
