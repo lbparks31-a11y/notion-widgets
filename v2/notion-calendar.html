@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendar</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Kaushan+Script&display=swap" rel="stylesheet">
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: transparent;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            height: 100vh;
+            padding: 0;
+            gap: 4px;
+        }
+
+        .section-label {
+            line-height: 1.15;
+            flex-shrink: 0;
+            font-family: 'Kaushan Script', cursive;
+            font-size: 28px;
+            font-weight: 400;
+            letter-spacing: 0;
+            text-transform: none;
+            color: #2a2420;
+            margin: 0 -14px;
+            padding: 0 14px 2px;
+            border-bottom: none;
+        }
+
+        .card {
+            flex: 1;
+            background: #f0d9d9;
+            border-radius: 12px;
+            overflow: hidden;
+            padding: 16px 14px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .header {
+            flex-shrink: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 2px;
+            margin-bottom: 4px;
+        }
+
+        .month-year {
+            font-size: 15px;
+            font-weight: 700;
+            color: #3a3a3a;
+            letter-spacing: 0.3px;
+            text-align: center;
+            line-height: 1.25;
+        }
+
+        .nav-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #c4a0a0;
+            font-size: 20px;
+            line-height: 1;
+            padding: 2px 4px;
+            border-radius: 4px;
+            transition: color 0.15s;
+        }
+
+        .nav-btn:hover { color: #a07070; }
+
+        .weekdays {
+            flex-shrink: 0;
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            margin-bottom: 2px;
+        }
+
+        .weekday {
+            text-align: center;
+            font-size: 9px;
+            font-weight: 700;
+            color: #c4a0a0;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            padding-bottom: 4px;
+        }
+
+        .days {
+            flex: 1;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            /* grid-template-rows set dynamically */
+        }
+
+        .day {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .day span {
+            /* fixed-size circle so it stays round regardless of cell aspect ratio */
+            width: min(30px, 78%);
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .day.today span {
+            background: #c97e84;
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .day.faded span { color: #ddc8c8; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="section-label">Calendar</div>
+        <div class="header">
+            <button class="nav-btn" onclick="changeMonth(-1)">&#8249;</button>
+            <span class="month-year" id="monthYear"></span>
+            <button class="nav-btn" onclick="changeMonth(1)">&#8250;</button>
+        </div>
+        <div class="weekdays">
+            <div class="weekday">S</div>
+            <div class="weekday">M</div>
+            <div class="weekday">T</div>
+            <div class="weekday">W</div>
+            <div class="weekday">T</div>
+            <div class="weekday">F</div>
+            <div class="weekday">S</div>
+        </div>
+        <div class="days" id="days"></div>
+    </div>
+
+    <script>
+        const today = new Date();
+        let view = new Date(today.getFullYear(), today.getMonth(), 1);
+
+        const MONTHS = ['January','February','March','April','May','June',
+                        'July','August','September','October','November','December'];
+
+        function render() {
+            const year  = view.getFullYear();
+            const month = view.getMonth();
+            document.getElementById('monthYear').textContent = MONTHS[month] + '\n' + year;
+
+            const firstDay  = new Date(year, month, 1).getDay();
+            const totalDays = new Date(year, month + 1, 0).getDate();
+            const isCurrent = today.getFullYear() === year && today.getMonth() === month;
+            const rows      = Math.ceil((firstDay + totalDays) / 7);
+
+            const grid = document.getElementById('days');
+            grid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+
+            let html = '';
+            for (let i = 0; i < firstDay; i++) {
+                html += '<div class="day faded"><span></span></div>';
+            }
+            for (let d = 1; d <= totalDays; d++) {
+                const cls = isCurrent && d === today.getDate() ? ' today' : '';
+                html += `<div class="day${cls}"><span>${d}</span></div>`;
+            }
+            const trailing = rows * 7 - firstDay - totalDays;
+            for (let i = 0; i < trailing; i++) {
+                html += '<div class="day faded"><span></span></div>';
+            }
+            grid.innerHTML = html;
+        }
+
+        function changeMonth(dir) {
+            view = new Date(view.getFullYear(), view.getMonth() + dir, 1);
+            render();
+        }
+
+        render();
+    </script>
+</body>
+</html>

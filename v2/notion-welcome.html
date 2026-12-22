@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Kaushan+Script&display=swap" rel="stylesheet">
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: Georgia, 'Times New Roman', serif;
+            background: transparent;
+            display: flex;
+            align-items: stretch;
+            height: 100vh;
+            padding: 0;
+        }
+
+        .card {
+            flex: 1;
+            background: #f5ede0;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 24px;
+            gap: 0;
+        }
+
+        /* ── Coffee cup ── */
+        .cup-wrap {
+            width: clamp(52px, 14vw, 72px);
+            margin-bottom: 14px;
+            flex-shrink: 0;
+        }
+
+        .cup-wrap svg { width: 100%; height: 100%; overflow: visible; }
+
+        @keyframes steam {
+            0%   { transform: translateY(0);     opacity: 0;    }
+            15%  { opacity: 0.8; }
+            80%  { opacity: 0.35; }
+            100% { transform: translateY(-13px); opacity: 0;    }
+        }
+
+        .s1 { animation: steam 2.6s ease-out infinite; }
+        .s2 { animation: steam 2.6s ease-out 0.85s infinite; }
+        .s3 { animation: steam 2.6s ease-out 1.7s infinite; }
+
+        /* ── Text ── */
+        .greeting {
+            font-size: clamp(20px, 4vw, 28px);
+            font-family: 'Kaushan Script', cursive;
+            color: #8b6040;
+            line-height: 1;
+            margin-bottom: 5px;
+        }
+
+        .name {
+            font-size: clamp(40px, 9vw, 64px);
+            font-weight: bold;
+            color: #6b4c2a;
+            line-height: 1;
+            letter-spacing: 4px;
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 14px 0 18px;
+        }
+
+        .divider-line { width: 32px; height: 1px; background: #c4a06a; }
+        .heart { font-size: 11px; color: #c4a06a; }
+
+        .taglines {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .tagline {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-size: clamp(8px, 1.5vw, 11px);
+            font-weight: 600;
+            color: #c4a06a;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+
+        <!-- Animated coffee cup -->
+        <div class="cup-wrap">
+            <svg viewBox="0 0 70 75" fill="none" stroke="#6b4c2a" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+                <!-- Steam wisps -->
+                <path class="s1" d="M 21,33 Q 17,27 21,21 Q 25,15 21,9" stroke-width="2"/>
+                <path class="s2" d="M 32,33 Q 28,27 32,21 Q 36,15 32,9" stroke-width="2"/>
+                <path class="s3" d="M 43,33 Q 39,27 43,21 Q 47,15 43,9" stroke-width="2"/>
+
+                <!-- Mug body -->
+                <rect x="9" y="36" width="44" height="32" rx="7" stroke-width="2.5"/>
+
+                <!-- Coffee surface curve inside mug -->
+                <path d="M 12,43 Q 31,46 50,43" stroke-width="1.5"/>
+
+                <!-- Handle -->
+                <path d="M 53,43 Q 64,43 64,52 Q 64,61 53,61" stroke-width="2.5"/>
+
+                <!-- Saucer -->
+                <ellipse cx="31" cy="70" rx="25" ry="3.5" stroke-width="2"/>
+            </svg>
+        </div>
+
+        <div class="greeting">Welcome,</div>
+        <div class="name">LB</div>
+        <div class="divider">
+            <div class="divider-line"></div>
+            <span class="heart">♥</span>
+            <div class="divider-line"></div>
+        </div>
+        <div class="taglines">
+            <div class="tagline">Make progress.</div>
+            <div class="tagline">Find joy.</div>
+            <div class="tagline">Take care.</div>
+        </div>
+    </div>
+</body>
+</html>

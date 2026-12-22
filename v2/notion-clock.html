@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clock</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Kaushan+Script&display=swap" rel="stylesheet">
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: transparent;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            padding: 0;
+            height: 100vh;
+            gap: 4px;
+        }
+
+        .section-label {
+            line-height: 1.15;
+            flex-shrink: 0;
+            font-family: 'Kaushan Script', cursive;
+            font-size: 28px;
+            font-weight: 400;
+            letter-spacing: 0;
+            text-transform: none;
+            color: #2a2420;
+            margin: 0 -14px;
+            padding: 0 14px 2px;
+            border-bottom: none;
+        }
+
+        .card {
+            flex: 1;
+            background: #d4e0c8;
+            border-radius: 12px;
+            overflow: hidden;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .date-line {
+            font-size: 9px;
+            font-weight: 700;
+            color: #7a9870;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+        }
+
+        .ampm {
+            font-size: 10px;
+            font-weight: 700;
+            color: #7a9870;
+            letter-spacing: 1px;
+        }
+
+        .time-grid {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            gap: 0;
+        }
+
+        .unit {
+            flex: 1;
+            display: flex;
+            gap: 5px;
+            min-height: 0;
+        }
+
+        .time-sep {
+            flex-shrink: 0;
+            text-align: center;
+            font-weight: 700;
+            color: #7a9870;
+            padding: 2px 0;
+            line-height: 1;
+        }
+
+        .digit-wrap {
+            flex: 1;
+            position: relative; /* required so .top/.bottom absolute children position correctly */
+            min-height: 0;
+            min-width: 0;
+            perspective: 600px;
+        }
+
+        .top, .bottom {
+            position: absolute;
+            width: 100%;
+            height: 50%;
+            overflow: hidden;
+            background: #c0d4b4;
+        }
+
+        .top {
+            top: 0;
+            border-radius: 9px 9px 0 0;
+        }
+
+        .bottom {
+            bottom: 0;
+            border-radius: 0 0 9px 9px;
+            border-top: 1.5px solid rgba(58,88,44,0.12);
+        }
+
+        .top span, .bottom span, .flap span {
+            display: block;
+            font-weight: 700;
+            color: #3a5828;
+            text-align: center;
+            letter-spacing: -1px;
+        }
+
+        .flap {
+            position: absolute;
+            top: 0;
+            width: 100%;
+            height: 50%;
+            overflow: hidden;
+            background: #c0d4b4;
+            transform-origin: bottom center;
+            border-radius: 9px 9px 0 0;
+            display: none;
+        }
+
+        .flap.go {
+            display: block;
+            animation: flapDown 0.35s ease-in forwards;
+        }
+
+        @keyframes flapDown {
+            from { transform: rotateX(0deg); }
+            to   { transform: rotateX(-90deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="section-label">Clock</div>
+        <div class="meta">
+            <span class="date-line" id="date-line"></span>
+            <span class="ampm" id="ampm"></span>
+        </div>
+        <div class="time-grid">
+            <div class="unit" id="hours"></div>
+            <div class="time-sep" id="sep">:</div>
+            <div class="unit" id="minutes"></div>
+        </div>
+    </div>
+
+    <script>
+        const DAYS   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+        const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+        function updateDate() {
+            const now = new Date();
+            document.getElementById('date-line').textContent =
+                DAYS[now.getDay()].toUpperCase() + ' · ' + MONTHS[now.getMonth()] + ' ' + now.getDate();
+        }
+
+        function makeDigit(val) {
+            const wrap = document.createElement('div');
+            wrap.className = 'digit-wrap';
+            wrap.innerHTML = `
+                <div class="top"><span>${val}</span></div>
+                <div class="bottom"><span>${val}</span></div>
+                <div class="flap"><span>${val}</span></div>
+            `;
+            return wrap;
+        }
+
+        function buildUnit(el, str) {
+            el.innerHTML = '';
+            for (const ch of str) el.appendChild(makeDigit(ch));
+        }
+
+        // Measure actual rendered digit size and set font to fill it
+        function setFontSizes() {
+            const wrap = document.querySelector('.digit-wrap');
+            if (!wrap) { setTimeout(setFontSizes, 80); return; }
+            const H = wrap.offsetHeight;
+            const W = wrap.offsetWidth;
+            if (!H || !W) { setTimeout(setFontSizes, 80); return; }
+
+            // cap-height ≈ 73% of font-size; digit char-width ≈ 58% of font-size
+            const fs = Math.min(H / 0.73, W / 0.58) * 0.86;
+
+            // Span height = H (the full digit-wrap height).
+            // .top clips [0, H/2] showing the top half of the centered character.
+            // .bottom span is offset by -(H/2) so its character aligns with the bottom half.
+            document.querySelectorAll('.top span, .flap span').forEach(el => {
+                el.style.fontSize   = fs + 'px';
+                el.style.height     = H + 'px';
+                el.style.lineHeight = H + 'px';
+            });
+            document.querySelectorAll('.bottom span').forEach(el => {
+                el.style.fontSize   = fs + 'px';
+                el.style.height     = H + 'px';
+                el.style.lineHeight = H + 'px';
+                el.style.position   = 'relative';
+                el.style.top        = -(H / 2) + 'px';
+            });
+
+            const sep = document.getElementById('sep');
+            if (sep) sep.style.fontSize = Math.max(8, H * 0.18) + 'px';
+        }
+
+        function flipDigit(wrap, newVal) {
+            const topSpan  = wrap.querySelector('.top span');
+            const botSpan  = wrap.querySelector('.bottom span');
+            const flap     = wrap.querySelector('.flap');
+            const flapSpan = flap.querySelector('span');
+
+            if (topSpan.textContent === newVal) return;
+
+            // Mirror current top-span styles onto flap span before animating
+            flapSpan.style.cssText  = topSpan.style.cssText;
+            flapSpan.textContent    = topSpan.textContent;
+            flap.classList.remove('go');
+            void flap.offsetWidth;
+            flap.classList.add('go');
+
+            setTimeout(() => {
+                topSpan.textContent = newVal;
+                botSpan.textContent = newVal;
+                flap.classList.remove('go');
+            }, 350);
+        }
+
+        let built = false;
+
+        function tick() {
+            const now = new Date();
+            let h = now.getHours();
+            const ap = h >= 12 ? 'PM' : 'AM';
+            h = h % 12 || 12;
+            const hStr = String(h).padStart(2, '0');
+            const mStr = String(now.getMinutes()).padStart(2, '0');
+
+            const hEl = document.getElementById('hours');
+            const mEl = document.getElementById('minutes');
+
+            if (!built) {
+                buildUnit(hEl, hStr);
+                buildUnit(mEl, mStr);
+                built = true;
+                // Double rAF ensures layout is complete before measuring
+                requestAnimationFrame(() => requestAnimationFrame(setFontSizes));
+            } else {
+                [...hStr].forEach((ch, i) => flipDigit(hEl.children[i], ch));
+                [...mStr].forEach((ch, i) => flipDigit(mEl.children[i], ch));
+            }
+
+            document.getElementById('ampm').textContent = ap;
+        }
+
+        updateDate();
+        tick();
+        setInterval(tick, 1000);
+        setInterval(updateDate, 60000);
+        window.addEventListener('resize', setFontSizes);
+    </script>
+</body>
+</html>
