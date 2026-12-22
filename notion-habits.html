@@ -41,28 +41,28 @@
             flex-shrink: 0;
         }
 
-        /* Today habit toggles */
+        /* TODAY ROW */
         .today-row {
             flex-shrink: 0;
             display: flex;
             justify-content: space-around;
             align-items: flex-start;
-            padding: 14px 8px 10px;
+            padding: 12px 8px 10px;
         }
 
         .habit-btn {
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 7px;
+            gap: 6px;
             cursor: pointer;
             user-select: none;
             -webkit-tap-highlight-color: transparent;
         }
 
         .habit-circle {
-            width: 58px;
-            height: 58px;
+            width: 56px;
+            height: 56px;
             border-radius: 50%;
             border: 2px solid #c4a06a;
             display: flex;
@@ -72,7 +72,7 @@
             background: transparent;
         }
 
-        .habit-circle svg { width: 30px; height: 30px; }
+        .habit-circle svg { width: 28px; height: 28px; }
 
         .habit-btn.done .habit-circle {
             background: #c4a06a;
@@ -89,14 +89,13 @@
         }
 
         .habit-streak {
-            font-size: 10px;
+            font-size: 9px;
             color: #c4a06a;
             text-align: center;
         }
 
         .habit-btn.done .habit-streak { color: #8b6030; font-weight: 600; }
 
-        /* Divider */
         .row-divider {
             height: 1px;
             background: rgba(107,76,42,0.12);
@@ -104,63 +103,101 @@
             flex-shrink: 0;
         }
 
-        /* Month labels + year grid */
-        .grid-section {
+        /* YEAR GRIDS */
+        .grids-section {
             flex: 1;
             min-height: 0;
+            overflow-x: auto;
+            overflow-y: auto;
+            scrollbar-width: none;
+            padding-top: 8px;
+        }
+        .grids-section::-webkit-scrollbar { display: none; }
+
+        .grids-inner {
             display: flex;
             flex-direction: column;
-            padding-top: 10px;
-            overflow: hidden;
+            gap: 10px;
+            width: max-content;
         }
 
-        .month-labels {
+        /* Month label row */
+        .month-row {
             display: flex;
-            margin-bottom: 4px;
-            flex-shrink: 0;
-            overflow: hidden;
+            align-items: flex-end;
+            height: 13px;
         }
 
-        .month-label {
+        .sticky-spacer {
+            flex-shrink: 0;
+            position: sticky;
+            left: 0;
+            background: #f5ede0;
+            z-index: 3;
+        }
+
+        .months-track {
+            position: relative;
+            height: 100%;
+        }
+
+        .month-tick {
+            position: absolute;
+            bottom: 0;
             font-size: 8px;
             font-weight: 700;
             color: #c4a06a;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.4px;
             text-transform: uppercase;
+        }
+
+        /* Per-habit row */
+        .habit-year-row {
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .habit-label {
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            position: sticky;
+            left: 0;
+            background: #f5ede0;
+            z-index: 2;
+        }
+
+        .habit-label svg { width: 16px; height: 16px; display: block; }
+
+        .habit-label-name {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 7px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: #8b6030;
+        }
+
+        .habit-year-grid {
+            display: grid;
+            grid-template-rows: repeat(7, 9px);
+            grid-auto-flow: column;
+            grid-auto-columns: 9px;
+            gap: 2px;
             flex-shrink: 0;
         }
 
-        .grid-scroll {
-            flex: 1;
-            overflow-x: auto;
-            overflow-y: hidden;
-            scrollbar-width: none;
+        .cell        { border-radius: 2px; background: rgba(196,160,106,0.13); }
+        .cell.done   { background: #c4a06a; }
+        .cell.future { background: rgba(196,160,106,0.04); }
+        .cell.blank  { background: transparent; }
+        .cell.today-c {
+            outline: 2px solid #8b6030;
+            outline-offset: 1px;
         }
-        .grid-scroll::-webkit-scrollbar { display: none; }
-
-        .grid {
-            display: grid;
-            grid-template-rows: repeat(7, 1fr);
-            grid-auto-flow: column;
-            grid-auto-columns: 11px;
-            gap: 2px;
-            height: 100%;
-            min-height: 60px;
-        }
-
-        .cell {
-            border-radius: 2px;
-            background: rgba(196,160,106,0.1);
-            min-width: 0;
-            transition: background 0.15s;
-        }
-
-        .cell[data-v="1"] { background: rgba(196,160,106,0.3); }
-        .cell[data-v="2"] { background: rgba(196,160,106,0.6); }
-        .cell[data-v="3"] { background: #c4a06a; }
-        .cell.future      { background: rgba(196,160,106,0.05); }
-        .cell.blank       { background: transparent; }
-        .cell.today-cell  { outline: 2px solid #8b6030; outline-offset: 1px; border-radius: 2px; }
     </style>
 </head>
 <body>
@@ -168,195 +205,184 @@
         <div class="section-label">Habit Tracker</div>
         <div class="today-row" id="today-row"></div>
         <div class="row-divider"></div>
-        <div class="grid-section">
-            <div class="month-labels" id="month-labels"></div>
-            <div class="grid-scroll" id="grid-scroll">
-                <div class="grid" id="year-grid"></div>
-            </div>
+        <div class="grids-section" id="grids-section">
+            <div class="grids-inner" id="grids-inner"></div>
         </div>
     </div>
 
     <script>
         const LS_KEY = 'lb-habits';
-        const YEAR  = new Date().getFullYear();
+        const YEAR   = new Date().getFullYear();
         const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+        const CELL   = 9, GAP = 2, STEP = 11; // px per cell, gap, and column step
+        const LABEL_W = 44; // sticky label width
 
         const HABITS = [
             {
                 id: 'walk', name: 'WALK',
-                svg: (col) => `<svg viewBox="0 0 48 48" fill="none" stroke="${col}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="28" cy="10" r="4"/>
-                    <path d="M28,14 L24,26"/>
-                    <path d="M24,26 L16,36"/>
-                    <path d="M24,20 L32,24"/>
-                    <path d="M24,26 L30,36 L34,44"/>
-                </svg>`
+                svg: c => `<svg viewBox="0 0 48 48" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><circle cx="28" cy="10" r="4"/><path d="M28,14 L24,26"/><path d="M24,26 L16,36"/><path d="M24,20 L32,24"/><path d="M24,26 L30,36 L34,44"/></svg>`
             },
             {
                 id: 'water', name: 'WATER',
-                svg: (col) => `<svg viewBox="0 0 48 48" fill="none" stroke="${col}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M24,6 Q34,20 34,30 Q34,41 24,41 Q14,41 14,30 Q14,20 24,6 Z"/>
-                    <path d="M19,33 Q21,38 27,36"/>
-                </svg>`
+                svg: c => `<svg viewBox="0 0 48 48" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M24,6 Q34,20 34,30 Q34,41 24,41 Q14,41 14,30 Q14,20 24,6 Z"/><path d="M19,33 Q21,38 27,36"/></svg>`
             },
             {
                 id: 'ww', name: 'WW',
-                svg: (col) => `<svg viewBox="0 0 48 48" fill="none" stroke="${col}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M24,10 Q36,10 38,22 Q40,36 30,42 Q27,44 24,42 Q21,44 18,42 Q8,36 10,22 Q12,10 24,10 Z"/>
-                    <path d="M20,10 Q24,4 24,10"/>
-                    <path d="M24,4 Q31,1 33,6"/>
-                </svg>`
+                svg: c => `<svg viewBox="0 0 48 48" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M24,10 Q36,10 38,22 Q40,36 30,42 Q27,44 24,42 Q21,44 18,42 Q8,36 10,22 Q12,10 24,10 Z"/><path d="M20,10 Q24,4 24,10"/><path d="M24,4 Q31,1 33,6"/></svg>`
             }
         ];
 
-        function todayStr() {
-            return new Date().toISOString().slice(0,10);
-        }
+        const todayStr = () => new Date().toISOString().slice(0,10);
+        const getData  = () => { try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch { return {}; } };
 
-        function getData() {
-            try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch { return {}; }
-        }
-
-        function toggle(habitId) {
-            const data = getData();
-            const t = todayStr();
+        function toggle(id) {
+            const data = getData(), t = todayStr();
             if (!data[t]) data[t] = {};
-            data[t][habitId] = !data[t][habitId];
+            data[t][id] = !data[t][id];
             localStorage.setItem(LS_KEY, JSON.stringify(data));
             render();
         }
 
-        function getStreak(habitId, data) {
-            let streak = 0;
-            const d = new Date();
-            const t = todayStr();
-            if (data[t] && data[t][habitId]) {
-                streak = 1;
-                d.setDate(d.getDate() - 1);
-            } else {
-                d.setDate(d.getDate() - 1);
-            }
+        function getStreak(id, data) {
+            let n = 0;
+            const d = new Date(), t = todayStr();
+            if (data[t]?.[id]) { n = 1; d.setDate(d.getDate() - 1); }
+            else d.setDate(d.getDate() - 1);
             for (let i = 0; i < 365; i++) {
-                const ds = d.toISOString().slice(0,10);
-                if (data[ds] && data[ds][habitId]) {
-                    streak++;
-                    d.setDate(d.getDate() - 1);
-                } else {
-                    break;
-                }
+                const s = d.toISOString().slice(0,10);
+                if (data[s]?.[id]) { n++; d.setDate(d.getDate() - 1); }
+                else break;
             }
-            return streak;
+            return n;
         }
 
-        function buildGrid(data) {
-            const grid  = document.getElementById('year-grid');
-            const labels = document.getElementById('month-labels');
-            grid.innerHTML = '';
-            labels.innerHTML = '';
-
+        function buildGrids(data) {
             const isLeap = (YEAR % 4 === 0 && YEAR % 100 !== 0) || YEAR % 400 === 0;
-            const totalDays = isLeap ? 366 : 365;
-            const jan1dow  = new Date(YEAR, 0, 1).getDay(); // 0=Sun
-            const startBlanks = (jan1dow + 6) % 7; // Mon=0
-            const t = todayStr();
+            const days   = isLeap ? 366 : 365;
+            const jan1   = new Date(YEAR, 0, 1);
+            const blanks = (jan1.getDay() + 6) % 7; // Mon = row 0
+            const cols   = Math.ceil((blanks + days) / 7);
+            const t      = todayStr();
 
-            // Build month label positions
-            const monthStartCols = {};
-            for (let d = 0; d < totalDays; d++) {
+            // Today's grid column (for auto-scroll)
+            const dayOfYear = Math.floor((new Date() - jan1) / 86400000);
+            const todayCol  = Math.floor((blanks + dayOfYear) / 7);
+
+            // Month → column index
+            const monthCols = {};
+            for (let d = 0; d < days; d++) {
                 const dt = new Date(YEAR, 0, d + 1);
-                if (dt.getDate() === 1) {
-                    const col = Math.floor((startBlanks + d) / 7);
-                    monthStartCols[dt.getMonth()] = col;
-                }
+                if (dt.getDate() === 1) monthCols[dt.getMonth()] = Math.floor((blanks + d) / 7);
             }
 
-            const totalCols = Math.ceil((startBlanks + totalDays) / 7);
+            const inner = document.getElementById('grids-inner');
+            inner.innerHTML = '';
 
-            // Month labels
-            for (let col = 0; col < totalCols; col++) {
+            // ── Month label row ──
+            const mRow = document.createElement('div');
+            mRow.className = 'month-row';
+
+            const sp = document.createElement('div');
+            sp.className = 'sticky-spacer';
+            sp.style.width = LABEL_W + 'px';
+            mRow.appendChild(sp);
+
+            const track = document.createElement('div');
+            track.className = 'months-track';
+            track.style.width = (cols * STEP) + 'px';
+            Object.entries(monthCols).forEach(([m, col]) => {
                 const lbl = document.createElement('div');
-                lbl.className = 'month-label';
-                lbl.style.width = '13px';
-                lbl.style.flexShrink = '0';
-                const month = Object.entries(monthStartCols).find(([,c]) => c === col);
-                if (month) lbl.textContent = MONTHS[month[0]];
-                labels.appendChild(lbl);
-            }
+                lbl.className = 'month-tick';
+                lbl.style.left = (col * STEP) + 'px';
+                lbl.textContent = MONTHS[m];
+                track.appendChild(lbl);
+            });
+            mRow.appendChild(track);
+            inner.appendChild(mRow);
 
-            // Blank cells before Jan 1
-            for (let i = 0; i < startBlanks; i++) {
-                const cell = document.createElement('div');
-                cell.className = 'cell blank';
-                grid.appendChild(cell);
-            }
+            // ── One row per habit ──
+            HABITS.forEach(h => {
+                const row = document.createElement('div');
+                row.className = 'habit-year-row';
 
-            // Day cells
-            let todayCell = null;
-            for (let d = 0; d < totalDays; d++) {
-                const dt  = new Date(YEAR, 0, d + 1);
-                const ds  = dt.toISOString().slice(0,10);
-                const cell = document.createElement('div');
-                cell.className = 'cell';
+                // Sticky label: icon + name
+                const lbl = document.createElement('div');
+                lbl.className = 'habit-label';
+                lbl.style.width  = LABEL_W + 'px';
+                lbl.style.height = (7 * CELL + 6 * GAP) + 'px'; // 75px
+                lbl.innerHTML = h.svg('#c4a06a') + `<div class="habit-label-name">${h.name}</div>`;
 
-                if (ds > t) {
-                    cell.classList.add('future');
-                } else {
-                    const done = data[ds] ? Object.values(data[ds]).filter(Boolean).length : 0;
-                    if (done > 0) cell.dataset.v = done;
-                    if (ds === t) {
-                        cell.classList.add('today-cell');
-                        todayCell = cell;
-                    }
+                // Year grid (7 rows × 53 cols)
+                const grid = document.createElement('div');
+                grid.className = 'habit-year-grid';
+
+                // Blank padding before Jan 1
+                for (let i = 0; i < blanks; i++) {
+                    const c = document.createElement('div');
+                    c.className = 'cell blank';
+                    grid.appendChild(c);
                 }
-                grid.appendChild(cell);
-            }
 
-            // Scroll today into view
-            if (todayCell) {
-                setTimeout(() => {
-                    const scroll = document.getElementById('grid-scroll');
-                    const cellLeft = todayCell.offsetLeft;
-                    scroll.scrollLeft = Math.max(0, cellLeft - scroll.offsetWidth / 2);
-                }, 50);
-            }
+                // Day cells
+                for (let d = 0; d < days; d++) {
+                    const dt = new Date(YEAR, 0, d + 1);
+                    const ds = dt.toISOString().slice(0,10);
+                    const c  = document.createElement('div');
+                    c.className = 'cell';
+
+                    if (ds > t)              c.classList.add('future');
+                    else if (data[ds]?.[h.id]) c.classList.add('done');
+                    if (ds === t)            c.classList.add('today-c');
+
+                    grid.appendChild(c);
+                }
+
+                row.appendChild(lbl);
+                row.appendChild(grid);
+                inner.appendChild(row);
+            });
+
+            // Scroll so today's column is centered
+            setTimeout(() => {
+                const sc = document.getElementById('grids-section');
+                sc.scrollLeft = Math.max(0, LABEL_W + todayCol * STEP - sc.offsetWidth / 2);
+            }, 50);
         }
 
         function render() {
             const data = getData();
             const t    = todayStr();
-            const todayData = data[t] || {};
+            const td   = data[t] || {};
 
-            // Habit buttons
+            // Today's circle buttons
             const row = document.getElementById('today-row');
             row.innerHTML = '';
             HABITS.forEach(h => {
-                const isDone  = !!todayData[h.id];
-                const streak  = getStreak(h.id, data);
-                const iconCol = isDone ? '#fff' : '#c4a06a';
+                const done   = !!td[h.id];
+                const streak = getStreak(h.id, data);
+                const col    = done ? '#fff' : '#c4a06a';
 
                 const btn = document.createElement('div');
-                btn.className = 'habit-btn' + (isDone ? ' done' : '');
-                btn.onclick = () => toggle(h.id);
+                btn.className = 'habit-btn' + (done ? ' done' : '');
+                btn.onclick   = () => toggle(h.id);
 
                 const circle = document.createElement('div');
                 circle.className = 'habit-circle';
-                circle.innerHTML = h.svg(iconCol);
+                circle.innerHTML = h.svg(col);
 
                 const name = document.createElement('div');
                 name.className = 'habit-name';
                 name.textContent = h.name;
 
-                const streakEl = document.createElement('div');
-                streakEl.className = 'habit-streak';
-                streakEl.textContent = streak === 0 ? 'start today' : streak === 1 ? '1 day' : `${streak} days`;
+                const st = document.createElement('div');
+                st.className = 'habit-streak';
+                st.textContent = streak === 0 ? 'start today' : streak === 1 ? '1 day' : `${streak} days`;
 
-                btn.appendChild(circle);
-                btn.appendChild(name);
-                btn.appendChild(streakEl);
+                btn.append(circle, name, st);
                 row.appendChild(btn);
             });
 
-            buildGrid(data);
+            buildGrids(data);
         }
 
         render();
