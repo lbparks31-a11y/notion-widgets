@@ -5,11 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Weather</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -41,10 +37,8 @@
             text-transform: uppercase;
         }
 
-        .icon {
-            font-size: 46px;
-            line-height: 1;
-        }
+        .icon-wrap { width: 64px; height: 64px; }
+        .icon-wrap svg { width: 100%; height: 100%; overflow: visible; }
 
         .temp {
             font-size: 42px;
@@ -61,78 +55,147 @@
             letter-spacing: 0.5px;
         }
 
-        .loading {
-            font-size: 11px;
-            color: #c4a06a;
-            letter-spacing: 0.5px;
-        }
+        .loading { font-size: 11px; color: #c4a06a; }
+        .error   { font-size: 11px; color: #c97e84; }
 
-        .error {
-            font-size: 11px;
-            color: #c97e84;
-        }
+        /* ── animations ── */
+        @keyframes spin      { to { transform: rotate(360deg); } }
+        @keyframes drift     { 0%,100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
+        @keyframes rain-fall { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
+        @keyframes snow-fall { 0% { transform: translate(0,0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(3px,12px); opacity: 0; } }
+        @keyframes flash     { 0%,86%,100% { opacity: 0; } 90%,96% { opacity: 1; } }
+        @keyframes fog-move  { 0%,100% { transform: translateX(0); opacity: 0.5; } 50% { transform: translateX(5px); opacity: 1; } }
+
+        .sun-spin   { animation: spin 10s linear infinite; }
+        .cloud-anim { animation: drift 6s ease-in-out infinite; }
+        .rain-line  { animation: rain-fall 1.3s ease-in infinite; }
+        .snow-dot   { animation: snow-fall 2.2s ease-in infinite; }
+        .bolt       { animation: flash 3.5s ease-in-out infinite; }
+        .fog        { animation: fog-move 3s ease-in-out infinite; }
     </style>
 </head>
 <body>
     <div class="widget">
         <div class="location" id="location">Locating...</div>
-        <div class="icon" id="icon"></div>
+        <div class="icon-wrap" id="icon"></div>
         <div class="temp" id="temp"></div>
-        <div class="condition" id="condition"><span class="loading">Loading weather...</span></div>
+        <div class="condition" id="condition"><span class="loading">Loading weather…</span></div>
     </div>
 
     <script>
-        const weatherMap = {
-            0:  ['☀️', 'Clear Sky'],
-            1:  ['🌤️', 'Mainly Clear'],
-            2:  ['⛅️', 'Partly Cloudy'],
-            3:  ['☁️', 'Overcast'],
-            45: ['🌫️', 'Foggy'],
-            48: ['🌫️', 'Icy Fog'],
-            51: ['🌦️', 'Light Drizzle'],
-            53: ['🌦️', 'Drizzle'],
-            55: ['🌦️', 'Heavy Drizzle'],
-            61: ['🌧️', 'Light Rain'],
-            63: ['🌧️', 'Rain'],
-            65: ['🌧️', 'Heavy Rain'],
-            71: ['🌨️', 'Light Snow'],
-            73: ['❄️', 'Snow'],
-            75: ['❄️', 'Heavy Snow'],
-            77: ['❄️', 'Snow Grains'],
-            80: ['🌦️', 'Rain Showers'],
-            81: ['🌧️', 'Showers'],
-            82: ['🌧️', 'Heavy Showers'],
-            85: ['🌨️', 'Snow Showers'],
-            86: ['🌨️', 'Heavy Snow Showers'],
-            95: ['⛈️', 'Thunderstorm'],
-            96: ['⛈️', 'Thunderstorm'],
-            99: ['⛈️', 'Thunderstorm']
-        };
+        const SK = '#6b4c2a';
 
-        async function getWeather(lat, lon) {
-            const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph`;
-            const res = await fetch(url);
-            const data = await res.json();
-            return data.current;
+        function mkSVG(body) {
+            return `<svg viewBox="0 0 60 60" fill="none" stroke="${SK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
         }
 
+        // cloud: left edge at x, top at y; spans ~40×24
+        function cloud(ox, oy, cls) {
+            ox = ox || 0; oy = oy || 0; cls = cls || 'cloud-anim';
+            const x = 10+ox, y = 14+oy;
+            return `<path class="${cls}" d="M${x},${y+18} Q${x},${y+10} ${x+8},${y+10} Q${x+10},${y} ${x+20},${y} Q${x+30},${y} ${x+32},${y+10} Q${x+40},${y+10} ${x+40},${y+18} Q${x+40},${y+24} ${x+32},${y+24} L${x+8},${y+24} Q${x},${y+24} ${x},${y+18} Z"/>`;
+        }
+
+        // sun group: circle + 8 rays, centered at cx,cy
+        function sunGroup(cx, cy, cr, ri, ro) {
+            const rays = Array.from({length:8}, (_,i) => {
+                const a = i * Math.PI / 4;
+                return `<line x1="${(cx+Math.cos(a)*ri).toFixed(1)}" y1="${(cy+Math.sin(a)*ri).toFixed(1)}" x2="${(cx+Math.cos(a)*ro).toFixed(1)}" y2="${(cy+Math.sin(a)*ro).toFixed(1)}"/>`;
+            }).join('');
+            return `<g class="sun-spin" style="transform-origin:${cx}px ${cy}px"><circle cx="${cx}" cy="${cy}" r="${cr}"/>${rays}</g>`;
+        }
+
+        const ICONS = {
+            clear: () => mkSVG(
+                sunGroup(30, 30, 10, 14, 19)
+            ),
+
+            mainClear: () => mkSVG(
+                sunGroup(16, 16, 6, 9, 13) +
+                cloud(0, 8)
+            ),
+
+            partly: () => mkSVG(
+                sunGroup(14, 13, 6, 9, 13) +
+                cloud(0, 4)
+            ),
+
+            overcast: () => mkSVG(
+                `<path class="cloud-anim" d="M6,36 Q6,26 16,26 Q17,16 28,16 Q38,16 40,24 Q48,22 50,30 Q56,30 56,38 Q56,44 48,44 L14,44 Q6,44 6,36 Z"/>`
+            ),
+
+            foggy: () => mkSVG(
+                cloud(-2, -4) +
+                `<line class="fog" x1="6" y1="42" x2="54" y2="42"/>` +
+                `<line class="fog" style="animation-delay:.4s;animation-direction:reverse" x1="10" y1="49" x2="50" y2="49"/>` +
+                `<line class="fog" style="animation-delay:.8s" x1="14" y1="56" x2="46" y2="56"/>`
+            ),
+
+            drizzle: () => mkSVG(
+                cloud() +
+                [22,30,38].map((x,i) =>
+                    `<line class="rain-line" style="animation-delay:${(i*0.4).toFixed(1)}s" x1="${x}" y1="42" x2="${x-1}" y2="50"/>`
+                ).join('')
+            ),
+
+            rain: () => mkSVG(
+                cloud() +
+                [17,26,35,44].map((x,i) =>
+                    `<line class="rain-line" style="animation-delay:${(i*0.32).toFixed(1)}s" x1="${x}" y1="41" x2="${x-2}" y2="53"/>`
+                ).join('')
+            ),
+
+            snow: () => mkSVG(
+                cloud() +
+                [[20,46],[30,50],[40,46]].map(([x,y],i) =>
+                    `<circle class="snow-dot" style="animation-delay:${(i*0.7).toFixed(1)}s" cx="${x}" cy="${y}" r="2.5"/>`
+                ).join('')
+            ),
+
+            storm: () => mkSVG(
+                cloud() +
+                `<polyline class="bolt" points="30,42 24,52 30,52 24,60"/>`
+            )
+        };
+
+        const WM = {
+            0: [ICONS.clear,     'Clear Sky'],
+            1: [ICONS.mainClear, 'Mainly Clear'],
+            2: [ICONS.partly,    'Partly Cloudy'],
+            3: [ICONS.overcast,  'Overcast'],
+           45: [ICONS.foggy,     'Foggy'],
+           48: [ICONS.foggy,     'Icy Fog'],
+           51: [ICONS.drizzle,   'Light Drizzle'],
+           53: [ICONS.drizzle,   'Drizzle'],
+           55: [ICONS.drizzle,   'Heavy Drizzle'],
+           61: [ICONS.rain,      'Light Rain'],
+           63: [ICONS.rain,      'Rain'],
+           65: [ICONS.rain,      'Heavy Rain'],
+           71: [ICONS.snow,      'Light Snow'],
+           73: [ICONS.snow,      'Snow'],
+           75: [ICONS.snow,      'Heavy Snow'],
+           77: [ICONS.snow,      'Snow Grains'],
+           80: [ICONS.rain,      'Rain Showers'],
+           81: [ICONS.rain,      'Showers'],
+           82: [ICONS.rain,      'Heavy Showers'],
+           85: [ICONS.snow,      'Snow Showers'],
+           86: [ICONS.snow,      'Heavy Snow Showers'],
+           95: [ICONS.storm,     'Thunderstorm'],
+           96: [ICONS.storm,     'Thunderstorm'],
+           99: [ICONS.storm,     'Thunderstorm']
+        };
+
         async function init() {
-            const lat = 44.9778;
-            const lon = -93.2650;
-            const city = 'Minneapolis, MN';
-
             try {
-                const weather = await getWeather(lat, lon);
-                const code = weather.weather_code;
-                const [icon, condition] = weatherMap[code] || ['🌡️', 'Unknown'];
-                const temp = Math.round(weather.temperature_2m);
-
-                document.getElementById('location').textContent = city;
-                document.getElementById('icon').textContent = icon;
-                document.getElementById('temp').textContent = temp + '°';
-                document.getElementById('condition').textContent = condition;
-
-            } catch (e) {
+                const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=44.9778&longitude=-93.2650&current=temperature_2m,weather_code&temperature_unit=fahrenheit');
+                const d = await r.json();
+                const {weather_code: code, temperature_2m: rawTemp} = d.current;
+                const [iconFn, cond] = WM[code] || [ICONS.clear, 'Unknown'];
+                document.getElementById('location').textContent = 'Minneapolis, MN';
+                document.getElementById('icon').innerHTML = iconFn();
+                document.getElementById('temp').textContent = Math.round(rawTemp) + '°';
+                document.getElementById('condition').textContent = cond;
+            } catch {
                 document.getElementById('condition').innerHTML = '<span class="error">Could not load weather</span>';
             }
         }
