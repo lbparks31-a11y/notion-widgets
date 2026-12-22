@@ -24,20 +24,41 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 28px 24px;
+            padding: 24px 24px;
             gap: 0;
         }
 
+        /* ── Coffee cup ── */
+        .cup-wrap {
+            width: clamp(52px, 14vw, 72px);
+            margin-bottom: 14px;
+            flex-shrink: 0;
+        }
+
+        .cup-wrap svg { width: 100%; height: 100%; overflow: visible; }
+
+        @keyframes steam {
+            0%   { transform: translateY(0);     opacity: 0;    }
+            15%  { opacity: 0.8; }
+            80%  { opacity: 0.35; }
+            100% { transform: translateY(-13px); opacity: 0;    }
+        }
+
+        .s1 { animation: steam 2.6s ease-out infinite; }
+        .s2 { animation: steam 2.6s ease-out 0.85s infinite; }
+        .s3 { animation: steam 2.6s ease-out 1.7s infinite; }
+
+        /* ── Text ── */
         .greeting {
-            font-size: clamp(18px, 3.5vw, 26px);
+            font-size: clamp(16px, 3.2vw, 24px);
             font-style: italic;
             color: #8b6040;
             line-height: 1;
-            margin-bottom: 6px;
+            margin-bottom: 5px;
         }
 
         .name {
-            font-size: clamp(44px, 9vw, 68px);
+            font-size: clamp(40px, 9vw, 64px);
             font-weight: bold;
             color: #6b4c2a;
             line-height: 1;
@@ -48,27 +69,22 @@
             display: flex;
             align-items: center;
             gap: 10px;
-            margin: 16px 0 20px;
+            margin: 14px 0 18px;
         }
 
-        .divider-line {
-            width: 36px;
-            height: 1px;
-            background: #c4a06a;
-        }
-
-        .heart { font-size: 12px; color: #c4a06a; }
+        .divider-line { width: 32px; height: 1px; background: #c4a06a; }
+        .heart { font-size: 11px; color: #c4a06a; }
 
         .taglines {
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 8px;
+            gap: 7px;
         }
 
         .tagline {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            font-size: clamp(9px, 1.6vw, 12px);
+            font-size: clamp(8px, 1.5vw, 11px);
             font-weight: 600;
             color: #c4a06a;
             letter-spacing: 1.8px;
@@ -78,6 +94,36 @@
 </head>
 <body>
     <div class="card">
+
+        <!-- Animated coffee cup -->
+        <div class="cup-wrap">
+            <svg viewBox="0 0 70 75" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Steam wisps -->
+                <path class="s1" d="M 21,33 Q 17,27 21,21 Q 25,15 21,9"
+                      stroke="#c4a06a" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+                <path class="s2" d="M 32,33 Q 28,27 32,21 Q 36,15 32,9"
+                      stroke="#c4a06a" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+                <path class="s3" d="M 43,33 Q 39,27 43,21 Q 47,15 43,9"
+                      stroke="#c4a06a" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+
+                <!-- Mug body -->
+                <rect x="9" y="37" width="44" height="31" rx="6"
+                      fill="#ecdfd0" stroke="#6b4c2a" stroke-width="2"/>
+
+                <!-- Coffee surface (filled ellipse at top of mug) -->
+                <ellipse cx="31" cy="37" rx="22" ry="5.5"
+                         fill="#c4a06a" stroke="#6b4c2a" stroke-width="1.5"/>
+
+                <!-- Handle -->
+                <path d="M 53,44 Q 65,44 65,52.5 Q 65,61 53,61"
+                      stroke="#6b4c2a" stroke-width="2" stroke-linecap="round" fill="none"/>
+
+                <!-- Saucer -->
+                <ellipse cx="31" cy="69" rx="26" ry="4"
+                         fill="#ecdfd0" stroke="#6b4c2a" stroke-width="1.5"/>
+            </svg>
+        </div>
+
         <div class="greeting">Welcome,</div>
         <div class="name">LB</div>
         <div class="divider">
