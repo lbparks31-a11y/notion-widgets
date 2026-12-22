@@ -3,647 +3,538 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>lofi vibes ☕</title>
+    <title>lofi vibes</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #f0e8d8; height: 100vh; overflow: hidden; cursor: pointer; user-select: none; }
+        canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+        #grain  { opacity: .04; pointer-events: none; z-index: 20; mix-blend-mode: multiply; }
 
-        body {
-            background: #07090f;
-            height: 100vh;
-            overflow: hidden;
-            font-family: 'Courier New', monospace;
-            cursor: pointer;
-            user-select: none;
+        .hud {
+            position: fixed; z-index: 30; pointer-events: none;
+            font-family: 'Courier New', monospace; letter-spacing: 2.5px;
+            color: rgba(107,76,42,.45); font-size: 11px;
         }
-
-        /* ── ROOM GLOW ── */
-        .room-glow {
-            position: fixed;
-            inset: 0;
-            background:
-                radial-gradient(ellipse 80% 50% at 50% 100%, rgba(160,90,25,0.13) 0%, transparent 70%),
-                radial-gradient(ellipse 40% 30% at 50% 100%, rgba(200,110,30,0.08) 0%, transparent 60%);
-            pointer-events: none;
-            z-index: 1;
+        #clock { top: 22px; right: 28px; }
+        #ctrl  {
+            bottom: 20px; left: 50%; transform: translateX(-50%);
+            display: flex; align-items: center; gap: 11px;
+            pointer-events: all; cursor: pointer; transition: color .4s;
         }
-
-        /* ── WINDOW ── */
-        .window-outer {
-            position: absolute;
-            top: 6%;
-            left: 50%;
-            transform: translateX(-50%);
-            width: min(72vw, 1000px);
-            height: 68vh;
-            border-radius: 6px 6px 0 0;
-            box-shadow:
-                0 0 80px rgba(150,100,30,0.12),
-                0 0 200px rgba(100,60,10,0.08);
-        }
-
-        .window-glass {
-            position: absolute;
-            inset: 0;
-            border-radius: inherit;
-            overflow: hidden;
-            border: 14px solid #120d08;
-            outline: 3px solid #1e1408;
-        }
-
-        /* Night sky */
-        .sky {
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(180deg,
-                #060a16 0%,
-                #0a1020 40%,
-                #111828 70%,
-                #0e1008 100%);
-        }
-
-        /* Bokeh city glow */
-        .bokeh-layer {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            height: 55%;
-        }
-
-        canvas.rain-canvas {
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-        }
-
-        canvas.city-canvas {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            pointer-events: none;
-        }
-
-        /* Glass subtle fog */
-        .glass-sheen {
-            position: absolute;
-            inset: 0;
-            background:
-                radial-gradient(ellipse 60% 60% at 20% 90%, rgba(255,255,255,0.025) 0%, transparent 60%),
-                radial-gradient(ellipse 30% 30% at 80% 85%, rgba(255,255,255,0.015) 0%, transparent 50%);
-            pointer-events: none;
-        }
-
-        /* Window frame cross */
-        .frame-h {
-            position: absolute;
-            top: 50%;
-            left: 0; right: 0;
-            height: 16px;
-            margin-top: -8px;
-            background: #120d08;
-            border-top: 2px solid #1e1408;
-            border-bottom: 2px solid #1e1408;
-        }
-        .frame-v {
-            position: absolute;
-            left: 50%;
-            top: 0; bottom: 0;
-            width: 16px;
-            margin-left: -8px;
-            background: #120d08;
-            border-left: 2px solid #1e1408;
-            border-right: 2px solid #1e1408;
-        }
-
-        /* ── CURTAINS ── */
-        .curtain {
-            position: absolute;
-            top: 6%;
-            height: 72vh;
-            width: 10vw;
-            max-width: 100px;
-            background: linear-gradient(90deg, #1a100a, #130c06);
-            z-index: 2;
-        }
-        .curtain.left {
-            left: calc(50% - min(36vw, 500px) - 14px);
-            border-right: 2px solid rgba(196,140,70,0.08);
-        }
-        .curtain.right {
-            right: calc(50% - min(36vw, 500px) - 14px);
-            border-left: 2px solid rgba(196,140,70,0.08);
-        }
-
-        /* ── DESK / SILL ── */
-        .sill {
-            position: absolute;
-            bottom: calc(32vh - 6px);
-            left: 50%;
-            transform: translateX(-50%);
-            width: calc(min(72vw, 1000px) + 28px);
-            height: 10px;
-            background: #1e1208;
-            border-radius: 2px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.6);
-            z-index: 3;
-        }
-
-        .desk {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            height: 32vh;
-            background: linear-gradient(180deg, #110b06 0%, #0a0704 100%);
-            z-index: 3;
-            display: flex;
-            align-items: flex-start;
-            justify-content: center;
-            padding-top: 18px;
-            gap: 32px;
-        }
-
-        /* ── CLOCK ── */
-        .clock {
-            position: fixed;
-            top: 22px;
-            right: 28px;
-            font-size: 12px;
-            letter-spacing: 3px;
-            color: rgba(196,160,106,0.5);
-            z-index: 10;
-        }
-
-        /* ── PLAY CONTROL ── */
-        .play-wrap {
-            position: fixed;
-            bottom: 22px;
-            left: 50%;
-            transform: translateX(-50%);
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            z-index: 10;
-            color: rgba(196,160,106,0.35);
-            font-size: 10px;
-            letter-spacing: 2.5px;
-            text-transform: uppercase;
-            transition: color 0.4s;
-        }
-        .play-wrap:hover { color: rgba(196,160,106,0.7); }
-
-        .play-ring {
-            width: 30px;
-            height: 30px;
-            border-radius: 50%;
+        #ctrl:hover { color: rgba(107,76,42,.75) !important; }
+        .ring {
+            width: 28px; height: 28px; border-radius: 50%;
             border: 1.5px solid currentColor;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
         }
-
-        /* ── STEAM ── */
-        @keyframes steamUp {
-            0%   { transform: translateY(0) scaleX(1); opacity: 0; }
-            15%  { opacity: 0.5; }
-            85%  { opacity: 0.15; }
-            100% { transform: translateY(-36px) scaleX(1.8); opacity: 0; }
-        }
-        .steam-line {
-            animation: steamUp 3s ease-out infinite;
-        }
-        .steam-line:nth-child(2) { animation-delay: 1s; }
-        .steam-line:nth-child(3) { animation-delay: 2s; }
-
-        /* ── PLANT ── */
-        @keyframes sway {
-            0%,100% { transform-origin: bottom center; transform: rotate(-0.8deg); }
-            50%      { transform-origin: bottom center; transform: rotate(0.8deg); }
-        }
-        .plant-svg { animation: sway 5s ease-in-out infinite; }
-
-        /* ── CANDLE ── */
-        @keyframes flameDance {
-            0%,100% { transform: scaleY(1) scaleX(1) translateX(0); }
-            20%     { transform: scaleY(1.08) scaleX(0.92) translateX(-1px); }
-            50%     { transform: scaleY(0.94) scaleX(1.06) translateX(1px); }
-            75%     { transform: scaleY(1.04) scaleX(0.96) translateX(-0.5px); }
-        }
-        @keyframes glowPulse {
-            0%,100% { opacity: 0.7; }
-            50%     { opacity: 1; }
-        }
-        .flame { animation: flameDance 1.4s ease-in-out infinite; transform-origin: bottom center; }
-        .candle-glow { animation: glowPulse 1.4s ease-in-out infinite; }
     </style>
 </head>
-<body onclick="toggleAudio()">
-
-    <div class="room-glow"></div>
-
-    <!-- curtains -->
-    <div class="curtain left"></div>
-    <div class="curtain right"></div>
-
-    <!-- window -->
-    <div class="window-outer">
-        <div class="window-glass">
-            <div class="sky"></div>
-            <canvas class="city-canvas" id="cityCanvas"></canvas>
-            <canvas class="rain-canvas" id="rainCanvas"></canvas>
-            <div class="glass-sheen"></div>
-            <div class="frame-h"></div>
-            <div class="frame-v"></div>
-        </div>
-    </div>
-
-    <!-- window sill -->
-    <div class="sill"></div>
-
-    <!-- desk foreground -->
-    <div class="desk">
-
-        <!-- Books -->
-        <svg width="58" height="52" viewBox="0 0 58 52" fill="none">
-            <rect x="4" y="32" width="50" height="11" rx="1.5" fill="#1e120a"/>
-            <rect x="8" y="22" width="42" height="12" rx="1.5" fill="#180e08"/>
-            <rect x="13" y="13" width="32" height="11" rx="1.5" fill="#221408"/>
-            <line x1="4" y1="43" x2="54" y2="43" stroke="#2a1810" stroke-width="1"/>
-            <line x1="8" y1="34" x2="50" y2="34" stroke="#2a1810" stroke-width="1"/>
-            <line x1="13" y1="24" x2="45" y2="24" stroke="#2a1810" stroke-width="1"/>
-        </svg>
-
-        <!-- Coffee mug + steam -->
-        <svg width="56" height="68" viewBox="0 0 56 68" fill="none">
-            <!-- steam -->
-            <g opacity="0.6">
-                <path class="steam-line" d="M17 24 Q14 17 17 10" stroke="#c4a06a" stroke-width="1.5" stroke-linecap="round"/>
-                <path class="steam-line" d="M25 26 Q22 18 25 10" stroke="#c4a06a" stroke-width="1.5" stroke-linecap="round"/>
-                <path class="steam-line" d="M33 24 Q30 17 33 10" stroke="#c4a06a" stroke-width="1.5" stroke-linecap="round"/>
-            </g>
-            <!-- body -->
-            <rect x="7" y="27" width="34" height="30" rx="5" fill="#120d08" stroke="#2a1810" stroke-width="1.5"/>
-            <!-- handle -->
-            <path d="M41 33 Q52 33 52 42 Q52 51 41 51" stroke="#2a1810" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-            <!-- saucer -->
-            <ellipse cx="24" cy="58" rx="24" ry="4.5" fill="#120d08" stroke="#1e1208" stroke-width="1"/>
-            <ellipse cx="24" cy="57" rx="14" ry="2" fill="none" stroke="#2a1810" stroke-width="1"/>
-        </svg>
-
-        <!-- Plant -->
-        <svg class="plant-svg" width="44" height="80" viewBox="0 0 44 80" fill="none">
-            <!-- pot -->
-            <path d="M12 65 L8 76 Q8 78 10 78 L34 78 Q36 78 36 76 L32 65 Z" fill="#1a100a" stroke="#2a1810" stroke-width="1"/>
-            <ellipse cx="22" cy="65" rx="10" ry="3" fill="#221408"/>
-            <!-- stem -->
-            <line x1="22" y1="65" x2="22" y2="30" stroke="#1a3018" stroke-width="2.5" stroke-linecap="round"/>
-            <!-- leaves -->
-            <path d="M22 50 Q8 44 6 32 Q14 36 22 50 Z" fill="#1c3016"/>
-            <path d="M22 50 Q36 44 38 32 Q30 36 22 50 Z" fill="#182a14"/>
-            <path d="M22 38 Q10 32 8 20 Q16 26 22 38 Z" fill="#1a3018"/>
-            <path d="M22 38 Q34 32 36 20 Q28 26 22 38 Z" fill="#162814"/>
-            <path d="M22 30 Q14 22 16 12 Q22 20 22 30 Z" fill="#1c3016"/>
-            <path d="M22 30 Q30 22 28 12 Q22 20 22 30 Z" fill="#182c14"/>
-        </svg>
-
-        <!-- Candle -->
-        <svg width="30" height="72" viewBox="0 0 30 72" fill="none">
-            <!-- glow -->
-            <ellipse class="candle-glow" cx="15" cy="22" rx="12" ry="8" fill="rgba(255,160,30,0.1)"/>
-            <!-- flame -->
-            <g class="flame">
-                <path d="M15 10 Q11 16 11 20 Q11 24 15 24 Q19 24 19 20 Q19 16 15 10 Z" fill="url(#fg)"/>
-                <ellipse cx="15" cy="22" rx="3" ry="2" fill="rgba(255,230,100,0.8)"/>
-            </g>
-            <defs>
-                <radialGradient id="fg" cx="50%" cy="80%" r="50%">
-                    <stop offset="0%" stop-color="#fffae0"/>
-                    <stop offset="40%" stop-color="#ffb030"/>
-                    <stop offset="100%" stop-color="rgba(220,60,10,0)"/>
-                </radialGradient>
-            </defs>
-            <!-- wax body -->
-            <rect x="11" y="24" width="8" height="38" rx="2" fill="#1e1208" stroke="#2a1810" stroke-width="1"/>
-            <!-- saucer -->
-            <ellipse cx="15" cy="63" rx="12" ry="3" fill="#1a1008" stroke="#2a1810" stroke-width="1"/>
-        </svg>
-
-    </div>
-
-    <!-- clock -->
-    <div class="clock" id="clock"></div>
-
-    <!-- play control -->
-    <div class="play-wrap" id="playWrap">
-        <div class="play-ring">
-            <svg id="playIcon" width="10" height="12" viewBox="0 0 10 12" fill="currentColor">
+<body>
+    <canvas id="scene"></canvas>
+    <canvas id="grain"></canvas>
+    <div class="hud" id="clock"></div>
+    <div class="hud" id="ctrl" style="color:rgba(107,76,42,.35)">
+        <div class="ring">
+            <svg id="pIcon" width="10" height="12" viewBox="0 0 10 12" fill="currentColor">
                 <polygon points="2,1 9,6 2,11"/>
             </svg>
         </div>
-        <span id="playLabel">click anywhere to play</span>
+        <span id="pLabel">click anywhere to play</span>
     </div>
 
-    <script>
-        // ── CLOCK ──
-        function tick() {
-            const now = new Date();
-            const h = now.getHours().toString().padStart(2,'0');
-            const m = now.getMinutes().toString().padStart(2,'0');
-            document.getElementById('clock').textContent = h + ':' + m;
+<script>
+// ── CLOCK ──────────────────────────────────────────────────────────────────
+function tick() {
+    const n=new Date();
+    document.getElementById('clock').textContent =
+        String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+}
+tick(); setInterval(tick,1000);
+
+// ── CANVAS ─────────────────────────────────────────────────────────────────
+const sc=document.getElementById('scene'), ctx=sc.getContext('2d');
+let W,H;
+
+// scene data
+let motes=[], bokeh=[], leaves=[];
+
+function generate() {
+    W=sc.width=window.innerWidth;
+    H=sc.height=window.innerHeight;
+
+    // dust motes
+    motes=[];
+    for(let i=0;i<80;i++) motes.push({
+        x:Math.random()*W, y:Math.random()*H,
+        r:.5+Math.random()*1.6,
+        vx:(Math.random()-.4)*.18,
+        vy:-.05-Math.random()*.18,
+        a:.15+Math.random()*.5,
+        phase:Math.random()*Math.PI*2
+    });
+
+    // bokeh garden lights (outside window)
+    bokeh=[];
+    for(let i=0;i<55;i++) bokeh.push({
+        x:Math.random()*W,
+        y:H*.12 + Math.random()*H*.44,
+        r:4+Math.random()*18,
+        a:.08+Math.random()*.25,
+        green: Math.random()>.45,
+        phase:Math.random()*Math.PI*2
+    });
+
+    // drifting leaves outside
+    leaves=[];
+    for(let i=0;i<22;i++) leaves.push({
+        x:Math.random()*W,
+        y:H*.1+Math.random()*H*.5,
+        size:4+Math.random()*9,
+        vx:-.3-Math.random()*.5,
+        vy:.1+Math.random()*.3,
+        rot:Math.random()*Math.PI*2,
+        vrot:(Math.random()-.5)*.02,
+        a:.25+Math.random()*.4
+    });
+}
+
+// ── RENDER ─────────────────────────────────────────────────────────────────
+let t=0;
+function draw() {
+    t+=.014;
+    ctx.clearRect(0,0,W,H);
+
+    const wx=W*.14, wy=H*.05, ww=W*.72, wh=H*.65;
+    const sky=wy+wh;
+
+    // ── ROOM WALLS (warm cream) ──
+    const wallG=ctx.createLinearGradient(0,0,0,H);
+    wallG.addColorStop(0,'#ede4d4');
+    wallG.addColorStop(1,'#e0d4c0');
+    ctx.fillStyle=wallG;
+    ctx.fillRect(0,0,W,H);
+
+    // sunlight beam washing across room
+    const beam=ctx.createLinearGradient(wx+ww*.3,wy,wx+ww*.3+H*.6,sky);
+    beam.addColorStop(0,'rgba(255,220,160,.0)');
+    beam.addColorStop(.3,'rgba(255,215,150,.07)');
+    beam.addColorStop(.6,'rgba(255,210,140,.04)');
+    beam.addColorStop(1,'rgba(255,220,160,.0)');
+    ctx.fillStyle=beam;
+    ctx.fillRect(0,0,W,H);
+
+    // ── WINDOW CLIP ──
+    ctx.save();
+    ctx.beginPath(); ctx.rect(wx,wy,ww,wh); ctx.clip();
+
+    // sky — warm afternoon
+    const sg=ctx.createLinearGradient(0,wy,0,sky);
+    sg.addColorStop(0,'#c8dae8');
+    sg.addColorStop(.35,'#dce8d8');
+    sg.addColorStop(.7,'#e8ead0');
+    sg.addColorStop(1,'#d8c8a0');
+    ctx.fillStyle=sg; ctx.fillRect(wx,wy,ww,wh);
+
+    // garden foliage base gradient
+    const fg=ctx.createLinearGradient(0,sky-wh*.35,0,sky);
+    fg.addColorStop(0,'transparent');
+    fg.addColorStop(.4,'rgba(100,130,80,.18)');
+    fg.addColorStop(1,'rgba(80,110,60,.45)');
+    ctx.fillStyle=fg; ctx.fillRect(wx,wy,ww,wh);
+
+    // bokeh garden
+    bokeh.forEach(b=>{
+        const pulse=b.a*(.85+.15*Math.sin(t*.5+b.phase));
+        ctx.save();
+        ctx.shadowBlur=b.r*3;
+        ctx.shadowColor=b.green
+            ? `rgba(130,165,90,${pulse*.7})`
+            : `rgba(220,190,110,${pulse*.6})`;
+        ctx.beginPath(); ctx.arc(b.x,b.y,b.r*.5,0,Math.PI*2);
+        ctx.fillStyle=b.green
+            ? `rgba(140,175,100,${pulse})`
+            : `rgba(230,200,120,${pulse})`;
+        ctx.fill(); ctx.restore();
+    });
+
+    // drifting leaves
+    leaves.forEach(l=>{
+        l.x+=l.vx; l.y+=l.vy; l.rot+=l.vrot;
+        if(l.x<wx-20||l.y>sky+10){ l.x=wx+ww+10; l.y=wy+Math.random()*(wh*.6); }
+        ctx.save();
+        ctx.translate(l.x,l.y); ctx.rotate(l.rot);
+        ctx.globalAlpha=l.a;
+        ctx.fillStyle='#7a9860';
+        ctx.beginPath();
+        ctx.ellipse(0,0,l.size*.5,l.size,0,0,Math.PI*2);
+        ctx.fill();
+        ctx.restore();
+    });
+
+    // treeline silhouette at bottom of window
+    ctx.fillStyle='rgba(72,96,56,.55)';
+    ctx.beginPath();
+    ctx.moveTo(wx,sky);
+    let tx=wx;
+    while(tx<wx+ww){
+        const tw=18+Math.random()*35;
+        const th=20+Math.random()*(wh*.28);
+        ctx.quadraticCurveTo(tx+tw*.3,sky-th*1.1,tx+tw*.5,sky-th);
+        ctx.quadraticCurveTo(tx+tw*.7,sky-th*1.1,tx+tw,sky);
+        tx+=tw;
+    }
+    ctx.lineTo(wx+ww,sky); ctx.closePath(); ctx.fill();
+
+    // glass sheen
+    const gs=ctx.createRadialGradient(wx+ww*.2,wy+wh*.7,0,wx+ww*.2,wy+wh*.7,ww*.4);
+    gs.addColorStop(0,'rgba(255,255,255,.04)');
+    gs.addColorStop(1,'transparent');
+    ctx.fillStyle=gs; ctx.fillRect(wx,wy,ww,wh);
+
+    ctx.restore(); // end window clip
+
+    // ── CURTAINS ──
+    const cw=W*.11;
+    // left curtain
+    ctx.save();
+    const sway=Math.sin(t*.4)*.012;
+    ctx.beginPath();
+    ctx.moveTo(wx-cw,wy-10);
+    // billowing inner edge
+    for(let y=wy;y<=sky+20;y+=8){
+        const bulge=(Math.sin((y-wy)/(wh)*Math.PI*2.5+t*.4)*8+4)*1;
+        ctx.lineTo(wx+bulge,y);
+    }
+    ctx.lineTo(wx-cw,sky+20);
+    ctx.closePath();
+    const lcg=ctx.createLinearGradient(wx-cw,0,wx+8,0);
+    lcg.addColorStop(0,'rgba(245,235,215,.98)');
+    lcg.addColorStop(.7,'rgba(240,228,208,.92)');
+    lcg.addColorStop(1,'rgba(235,222,200,.4)');
+    ctx.fillStyle=lcg; ctx.fill();
+    // curtain fold lines
+    ctx.strokeStyle='rgba(180,160,130,.2)'; ctx.lineWidth=1;
+    for(let f=0;f<3;f++){
+        const fx=wx-cw*(f*.25+.1);
+        ctx.beginPath(); ctx.moveTo(fx,wy);
+        ctx.lineTo(fx+Math.sin(t*.3+f)*3,sky+20);
+        ctx.stroke();
+    }
+    ctx.restore();
+
+    // right curtain
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(wx+ww+cw,wy-10);
+    for(let y=wy;y<=sky+20;y+=8){
+        const bulge=(Math.sin((y-wy)/(wh)*Math.PI*2.5+t*.4+1)*8+4)*1;
+        ctx.lineTo(wx+ww-bulge,y);
+    }
+    ctx.lineTo(wx+ww+cw,sky+20);
+    ctx.closePath();
+    const rcg=ctx.createLinearGradient(wx+ww-8,0,wx+ww+cw,0);
+    rcg.addColorStop(0,'rgba(235,222,200,.4)');
+    rcg.addColorStop(.3,'rgba(240,228,208,.92)');
+    rcg.addColorStop(1,'rgba(245,235,215,.98)');
+    ctx.fillStyle=rcg; ctx.fill();
+    for(let f=0;f<3;f++){
+        const fx=wx+ww+cw*(f*.25+.1);
+        ctx.strokeStyle='rgba(180,160,130,.2)'; ctx.lineWidth=1;
+        ctx.beginPath(); ctx.moveTo(fx,wy);
+        ctx.lineTo(fx+Math.sin(t*.3+f)*3,sky+20);
+        ctx.stroke();
+    }
+    ctx.restore();
+
+    // ── WINDOW FRAME ──
+    const fw=12;
+    ctx.fillStyle='#6b4c2a';
+    // top, bottom, left, right bars
+    ctx.fillRect(wx-fw,wy-fw,ww+fw*2,fw);
+    ctx.fillRect(wx-fw,sky,ww+fw*2,fw);
+    ctx.fillRect(wx-fw,wy-fw,fw,wh+fw*2);
+    ctx.fillRect(wx+ww,wy-fw,fw,wh+fw*2);
+    // cross bars
+    ctx.fillRect(wx,wy+wh*.5-5,ww,10);
+    ctx.fillRect(wx+ww*.5-5,wy,10,wh);
+    // frame highlight
+    ctx.strokeStyle='rgba(196,160,106,.3)'; ctx.lineWidth=1;
+    ctx.strokeRect(wx-fw+.5,wy-fw+.5,ww+fw*2-1,wh+fw*2-1);
+
+    // ── WINDOWSILL ──
+    ctx.fillStyle='#8b6030';
+    ctx.beginPath();
+    ctx.roundRect(wx-fw-8, sky+fw, ww+fw*2+16, 14, [0,0,3,3]);
+    ctx.fill();
+    ctx.fillStyle='rgba(196,160,106,.25)';
+    ctx.fillRect(wx-fw-8,sky+fw,ww+fw*2+16,2);
+
+    // ── DUST MOTES in sunbeam ──
+    motes.forEach(m=>{
+        m.x+=m.vx+Math.sin(t*.3+m.phase)*.06;
+        m.y+=m.vy;
+        if(m.y<0) m.y=H; if(m.x<0) m.x=W; if(m.x>W) m.x=0;
+        const inBeam = m.x>wx+ww*.2 && m.x<wx+ww*.75 && m.y>wy && m.y<sky+H*.2;
+        if(!inBeam) return;
+        ctx.beginPath(); ctx.arc(m.x,m.y,m.r,0,Math.PI*2);
+        ctx.fillStyle=`rgba(220,190,140,${m.a*(.7+.3*Math.sin(t+m.phase))})`;
+        ctx.fill();
+    });
+
+    // ── DESK ──
+    const deskY=sky+fw+14;
+    ctx.fillStyle='#d4b88a';
+    ctx.fillRect(0,deskY,W,H-deskY);
+    // desk grain lines
+    ctx.strokeStyle='rgba(160,120,70,.12)'; ctx.lineWidth=1;
+    for(let g=0;g<6;g++){
+        ctx.beginPath(); ctx.moveTo(0,deskY+g*18+8);
+        ctx.lineTo(W,deskY+g*18+8+Math.sin(g)*3); ctx.stroke();
+    }
+    // desk top edge highlight
+    ctx.fillStyle='rgba(255,230,180,.35)';
+    ctx.fillRect(0,deskY,W,2);
+    // desk front face shadow
+    const dsg=ctx.createLinearGradient(0,deskY,0,deskY+40);
+    dsg.addColorStop(0,'rgba(100,65,20,.0)');
+    dsg.addColorStop(1,'rgba(80,50,15,.25)');
+    ctx.fillStyle=dsg; ctx.fillRect(0,deskY,W,40);
+
+    // ── OBJECTS ON DESK ──
+    const oy=deskY; // object baseline
+
+    // — Books —
+    const bx=W*.25;
+    [[0,22,52,10,'#5a3a1a'],[3,13,46,11,'#4a3015'],[7,5,36,10,'#6a4820']].forEach(([ox,oy2,bw,bh,col])=>{
+        ctx.fillStyle=col;
+        ctx.beginPath(); ctx.roundRect(bx+ox,oy+oy2,bw,bh,1.5); ctx.fill();
+        ctx.strokeStyle='rgba(255,200,140,.1)'; ctx.lineWidth=.5; ctx.stroke();
+    });
+
+    // — Coffee mug —
+    const mx=W*.44;
+    // steam
+    [[0,0],[8,1.1],[16,.2]].forEach(([ox,phase])=>{
+        const p=(t*.5+phase)%1;
+        const sy=-24*p, sa=p<.15?p/.15:p>.8?(1-p)/.2:.5;
+        const sx=Math.sin(p*Math.PI*2)*4;
+        ctx.strokeStyle=`rgba(180,140,90,${sa*.5})`;
+        ctx.lineWidth=1.5; ctx.lineCap='round';
+        ctx.beginPath();
+        ctx.moveTo(mx+ox,oy+sy);
+        ctx.quadraticCurveTo(mx+ox+sx,oy+sy-7,mx+ox,oy+sy-14);
+        ctx.stroke();
+    });
+    // body
+    ctx.fillStyle='#f5ede0'; ctx.strokeStyle='#c4a06a'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.roundRect(mx-1,oy+2,34,30,5); ctx.fill(); ctx.stroke();
+    // pattern stripe
+    ctx.fillStyle='rgba(196,160,106,.35)';
+    ctx.fillRect(mx+4,oy+10,26,2);
+    ctx.fillRect(mx+4,oy+16,26,2);
+    // handle
+    ctx.beginPath(); ctx.arc(mx+34,oy+17,9,-Math.PI*.45,Math.PI*.45);
+    ctx.strokeStyle='#c4a06a'; ctx.lineWidth=1.5; ctx.stroke();
+    // saucer
+    ctx.beginPath(); ctx.ellipse(mx+16,oy+34,22,5,0,0,Math.PI*2);
+    ctx.fillStyle='#f5ede0'; ctx.fill(); ctx.strokeStyle='#c4a06a'; ctx.stroke();
+
+    // — Plant —
+    const px=W*.57;
+    // pot
+    ctx.fillStyle='#c4a06a'; ctx.strokeStyle='#8b6030'; ctx.lineWidth=1.2;
+    ctx.beginPath();
+    ctx.moveTo(px+6,oy); ctx.lineTo(px,oy+28);
+    ctx.quadraticCurveTo(px,oy+30,px+2,oy+30);
+    ctx.lineTo(px+28,oy+30); ctx.quadraticCurveTo(px+30,oy+30,px+30,oy+28);
+    ctx.lineTo(px+24,oy); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // soil
+    ctx.fillStyle='#8b6030';
+    ctx.beginPath(); ctx.ellipse(px+15,oy+1,13,3.5,0,0,Math.PI*2); ctx.fill();
+    // leaves — sage green, our palette
+    const sw=Math.sin(t*.5)*.015;
+    ctx.save(); ctx.translate(px+15,oy);
+    ctx.rotate(sw);
+    [
+        [-12,-18,-20,-42,-8,-50,'#7a9870'],
+        [12,-16,18,-40,6,-48,'#6a8860'],
+        [-8,-30,-16,-54,-4,-60,'#7a9870'],
+        [8,-28,14,-52,2,-58,'#6a8860'],
+        [0,-10,-10,-35,0,-44,'#8aaa80'],
+        [0,-10,10,-33,0,-42,'#7a9870'],
+    ].forEach(([x1,y1,x2,y2,x3,y3,col])=>{
+        ctx.fillStyle=col;
+        ctx.beginPath(); ctx.moveTo(0,0);
+        ctx.bezierCurveTo(x1,y1,x2,y2,x3,y3);
+        ctx.quadraticCurveTo(x3*.4,y3*.7,0,0);
+        ctx.fill();
+    });
+    // stem
+    ctx.strokeStyle='rgba(80,100,60,.6)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0,-60); ctx.stroke();
+    ctx.restore();
+
+    // — Candle —
+    const cnx=W*.67;
+    const flame_dance=Math.sin(t*3.5)*.8;
+    // glow
+    ctx.save();
+    ctx.shadowBlur=20; ctx.shadowColor='rgba(240,180,80,.5)';
+    ctx.beginPath(); ctx.arc(cnx+6,oy-30,2,0,Math.PI*2);
+    ctx.fillStyle='rgba(255,220,120,.8)'; ctx.fill();
+    ctx.restore();
+    // flame
+    ctx.fillStyle='rgba(255,200,80,.9)';
+    ctx.beginPath();
+    ctx.moveTo(cnx+6+flame_dance*.5,oy-18);
+    ctx.bezierCurveTo(cnx+2,oy-26,cnx+2+flame_dance,oy-36,cnx+6,oy-40);
+    ctx.bezierCurveTo(cnx+10-flame_dance,oy-36,cnx+10,oy-26,cnx+6-flame_dance*.5,oy-18);
+    ctx.closePath(); ctx.fill();
+    // inner flame
+    ctx.fillStyle='rgba(255,240,180,.7)';
+    ctx.beginPath();
+    ctx.moveTo(cnx+6,oy-20);
+    ctx.bezierCurveTo(cnx+4,oy-26,cnx+5,oy-32,cnx+6,oy-34);
+    ctx.bezierCurveTo(cnx+7,oy-32,cnx+8,oy-26,cnx+6,oy-20);
+    ctx.closePath(); ctx.fill();
+    // body
+    ctx.fillStyle='#f5ede0'; ctx.strokeStyle='#c4a06a'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.roundRect(cnx,oy-16,12,24,2); ctx.fill(); ctx.stroke();
+    // plate
+    ctx.fillStyle='#f5ede0'; ctx.strokeStyle='#c4a06a';
+    ctx.beginPath(); ctx.ellipse(cnx+6,oy+9,14,4,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+
+    // ── BOTTOM SHADOW ──
+    const bsG=ctx.createLinearGradient(0,H*.82,0,H);
+    bsG.addColorStop(0,'transparent');
+    bsG.addColorStop(1,'rgba(100,70,30,.12)');
+    ctx.fillStyle=bsG; ctx.fillRect(0,H*.82,W,H*.18);
+
+    // ── VIGNETTE ──
+    const vig=ctx.createRadialGradient(W/2,H/2,H*.15,W/2,H/2,H*.72);
+    vig.addColorStop(0,'transparent');
+    vig.addColorStop(.55,'rgba(80,55,25,.04)');
+    vig.addColorStop(1,'rgba(60,40,15,.22)');
+    ctx.fillStyle=vig; ctx.fillRect(0,0,W,H);
+
+    requestAnimationFrame(draw);
+}
+
+// ── GRAIN ──────────────────────────────────────────────────────────────────
+const gr=document.getElementById('grain'), gCtx=gr.getContext('2d');
+let gf=0;
+function grain(){
+    gf++;
+    if(gf%3===0){
+        const gW=gr.width=W||window.innerWidth, gH=gr.height=H||window.innerHeight;
+        const img=gCtx.createImageData(gW,gH), d=img.data;
+        for(let i=0;i<d.length;i+=4){ const v=Math.random()*255|0; d[i]=d[i+1]=d[i+2]=v; d[i+3]=14; }
+        gCtx.putImageData(img,0,0);
+    }
+    requestAnimationFrame(grain);
+}
+
+// ── AUDIO ───────────────────────────────────────────────────────────────────
+let aCtx=null, playing=false, ambNode=null, pTimer=null;
+
+const CHORDS=[
+    [130.81,164.81,196.00,246.94], // Cmaj7
+    [110.00,130.81,164.81,196.00], // Am7
+    [ 87.31,110.00,130.81,174.61], // Fmaj7
+    [ 82.41,110.00,130.81,164.81], // Em7
+    [ 73.42, 92.50,110.00,138.59], // Dm7
+    [ 98.00,123.47,146.83,196.00], // G7
+];
+const BPM=70,BEAT=60/BPM,BARS=2;
+
+function mkReverb(c,s,d){
+    const l=c.sampleRate*s,b=c.createBuffer(2,l,c.sampleRate);
+    for(let i=0;i<2;i++){const ch=b.getChannelData(i);for(let j=0;j<l;j++)ch[j]=(Math.random()*2-1)*Math.pow(1-j/l,d);}
+    const rv=c.createConvolver(); rv.buffer=b; return rv;
+}
+function mkNoise(c,s){
+    const l=c.sampleRate*s,b=c.createBuffer(1,l,c.sampleRate),d=b.getChannelData(0);
+    for(let i=0;i<l;i++)d[i]=Math.random()*2-1; return b;
+}
+
+function startAudio(){
+    aCtx=new(window.AudioContext||window.webkitAudioContext)();
+    const master=aCtx.createGain(); master.gain.value=.5; master.connect(aCtx.destination);
+    const reverb=mkReverb(aCtx,3,2.5); reverb.connect(master);
+
+    // soft ambient hum (warm, not rain)
+    const aSrc=aCtx.createBufferSource(); aSrc.buffer=mkNoise(aCtx,4); aSrc.loop=true;
+    const af1=aCtx.createBiquadFilter(); af1.type='lowpass'; af1.frequency.value=320;
+    const af2=aCtx.createBiquadFilter(); af2.type='lowpass'; af2.frequency.value=200;
+    const ag=aCtx.createGain(); ag.gain.value=.08;
+    aSrc.connect(af1); af1.connect(af2); af2.connect(ag); ag.connect(master);
+    aSrc.start(); ambNode=aSrc;
+
+    // vinyl crackle
+    const cSrc=aCtx.createBufferSource(); cSrc.buffer=mkNoise(aCtx,4); cSrc.loop=true;
+    const cf=aCtx.createBiquadFilter(); cf.type='highpass'; cf.frequency.value=5500;
+    const cg=aCtx.createGain(); cg.gain.value=.03;
+    cSrc.connect(cf); cf.connect(cg); cg.connect(master); cSrc.start();
+
+    // piano
+    const pg=aCtx.createGain(); pg.gain.value=.52;
+    const lp=aCtx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=2200; lp.Q.value=.6;
+    pg.connect(lp); lp.connect(reverb);
+
+    let ci=0,stime=aCtx.currentTime+.5;
+    function sched(){
+        if(!playing)return;
+        const freqs=CHORDS[ci],dur=BARS*4*BEAT;
+        freqs.forEach((f,i)=>{
+            const o1=aCtx.createOscillator(),o2=aCtx.createOscillator(),env=aCtx.createGain();
+            o1.type='triangle'; o2.type='sine';
+            o1.frequency.value=f; o2.frequency.value=f*1.0014;
+            const nt=stime+i*.07;
+            env.gain.setValueAtTime(0,nt);
+            env.gain.linearRampToValueAtTime(.42,nt+.1);
+            env.gain.exponentialRampToValueAtTime(.16,nt+.8);
+            env.gain.exponentialRampToValueAtTime(.001,stime+dur-.05);
+            o1.connect(env); o2.connect(env); env.connect(pg);
+            o1.start(nt); o1.stop(stime+dur);
+            o2.start(nt); o2.stop(stime+dur);
+        });
+        // melody note
+        if(Math.random()>.38){
+            const mf=freqs[2]*2*(Math.random()>.5?1:1.125);
+            const mo=aCtx.createOscillator(),me=aCtx.createGain();
+            mo.type='sine'; mo.frequency.value=mf;
+            const mt=stime+(1+Math.floor(Math.random()*6))*BEAT;
+            me.gain.setValueAtTime(0,mt);
+            me.gain.linearRampToValueAtTime(.2,mt+.07);
+            me.gain.exponentialRampToValueAtTime(.001,mt+BEAT*1.6);
+            mo.connect(me); me.connect(pg);
+            mo.start(mt); mo.stop(mt+BEAT*2);
         }
-        tick();
-        setInterval(tick, 1000);
+        ci=(ci+1)%CHORDS.length; stime+=dur;
+        pTimer=setTimeout(sched,Math.max(0,(stime-aCtx.currentTime-.4)*1000));
+    }
+    sched();
+}
 
-        // ── CITY CANVAS ──
-        const cityCanvas = document.getElementById('cityCanvas');
-        const cCtx = cityCanvas.getContext('2d');
+function stopAudio(){
+    if(pTimer)clearTimeout(pTimer);
+    if(ambNode){try{ambNode.stop()}catch(e){}}
+    if(aCtx){aCtx.close();aCtx=null;}
+    pTimer=ambNode=null;
+}
 
-        function drawCity() {
-            const W = cityCanvas.offsetWidth;
-            const H = cityCanvas.offsetHeight;
-            cityCanvas.width = W;
-            cityCanvas.height = H;
-            cCtx.clearRect(0, 0, W, H);
+document.body.addEventListener('click',()=>{
+    playing=!playing;
+    if(playing) startAudio(); else stopAudio();
+    document.getElementById('pLabel').textContent=playing?'playing — click to pause':'click anywhere to play';
+    document.getElementById('pIcon').innerHTML=playing
+        ?'<rect x="1" y="1" width="3" height="10"/><rect x="6" y="1" width="3" height="10"/>'
+        :'<polygon points="2,1 9,6 2,11"/>';
+});
 
-            const buildingH = H * 0.65;
-            let x = 0;
-
-            while (x < W) {
-                const bw = 28 + Math.random() * 55;
-                const bh = 40 + Math.random() * buildingH;
-                const by = H - bh;
-
-                cCtx.fillStyle = '#0a0d0a';
-                cCtx.fillRect(x, by, bw, bh);
-
-                // windows
-                const cols = Math.max(1, Math.floor(bw / 11));
-                const rows = Math.max(1, Math.floor(bh / 13));
-                for (let r = 0; r < rows; r++) {
-                    for (let c = 0; c < cols; c++) {
-                        if (Math.random() > 0.55) {
-                            const wx = x + 3 + c * 11;
-                            const wy = by + 5 + r * 13;
-                            const amber = Math.random() > 0.35;
-                            cCtx.fillStyle = amber
-                                ? `rgba(255,${170 + Math.random()*60|0},${60 + Math.random()*40|0},${0.4 + Math.random()*0.35})`
-                                : `rgba(${140+Math.random()*60|0},${180+Math.random()*40|0},255,${0.2 + Math.random()*0.2})`;
-                            cCtx.fillRect(wx, wy, 5, 7);
-                        }
-                    }
-                }
-
-                x += bw + 2;
-            }
-
-            // bokeh glow at base
-            const grad = cCtx.createLinearGradient(0, H * 0.5, 0, H);
-            grad.addColorStop(0, 'transparent');
-            grad.addColorStop(1, 'rgba(10,8,4,0.7)');
-            cCtx.fillStyle = grad;
-            cCtx.fillRect(0, 0, W, H);
-        }
-
-        // ── RAIN CANVAS ──
-        const rainCanvas = document.getElementById('rainCanvas');
-        const rCtx = rainCanvas.getContext('2d');
-        let drops = [];
-
-        function initRain() {
-            const W = rainCanvas.offsetWidth;
-            const H = rainCanvas.offsetHeight;
-            rainCanvas.width = W;
-            rainCanvas.height = H;
-            drops = [];
-            for (let i = 0; i < 180; i++) {
-                drops.push({
-                    x: Math.random() * W,
-                    y: Math.random() * H,
-                    len: 7 + Math.random() * 18,
-                    speed: 5 + Math.random() * 7,
-                    op: 0.08 + Math.random() * 0.22
-                });
-            }
-        }
-
-        function animateRain() {
-            const W = rainCanvas.width;
-            const H = rainCanvas.height;
-            rCtx.clearRect(0, 0, W, H);
-            drops.forEach(d => {
-                rCtx.beginPath();
-                rCtx.strokeStyle = `rgba(140,170,220,${d.op})`;
-                rCtx.lineWidth = 0.6;
-                rCtx.moveTo(d.x, d.y);
-                rCtx.lineTo(d.x - d.len * 0.14, d.y + d.len);
-                rCtx.stroke();
-                d.y += d.speed;
-                d.x -= d.speed * 0.14;
-                if (d.y > H) { d.y = -d.len; d.x = Math.random() * W; }
-            });
-            requestAnimationFrame(animateRain);
-        }
-
-        function setup() {
-            drawCity();
-            initRain();
-            animateRain();
-        }
-
-        setup();
-        window.addEventListener('resize', setup);
-
-        // ── AUDIO ──
-        let audioCtx = null, isPlaying = false;
-        let rainSrc = null, pianoTimer = null;
-        let masterGain = null;
-
-        function makeReverb(ctx, sec, decay) {
-            const len = ctx.sampleRate * sec;
-            const buf = ctx.createBuffer(2, len, ctx.sampleRate);
-            for (let c = 0; c < 2; c++) {
-                const ch = buf.getChannelData(c);
-                for (let i = 0; i < len; i++) {
-                    ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
-                }
-            }
-            const rv = ctx.createConvolver();
-            rv.buffer = buf;
-            return rv;
-        }
-
-        function makeNoise(ctx, seconds) {
-            const len = ctx.sampleRate * seconds;
-            const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-            const data = buf.getChannelData(0);
-            for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-            return buf;
-        }
-
-        // Lo-fi jazz chords: Cmaj7 → Am7 → Fmaj7 → Em7 → Dm7 → G7
-        const PROGRESSION = [
-            [130.81, 164.81, 196.00, 246.94], // Cmaj7 (low octave)
-            [110.00, 130.81, 164.81, 196.00], // Am7
-            [87.31,  110.00, 130.81, 174.61], // Fmaj7
-            [82.41,  110.00, 130.81, 164.81], // Em7
-            [73.42,  92.50,  110.00, 138.59], // Dm7
-            [98.00,  123.47, 146.83, 196.00], // G7
-        ];
-
-        const BPM   = 68;
-        const BEAT  = 60 / BPM;
-        const BARS  = 2; // each chord lasts 2 bars (8 beats)
-
-        function startAudio() {
-            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            masterGain = audioCtx.createGain();
-            masterGain.gain.value = 0.55;
-            masterGain.connect(audioCtx.destination);
-
-            const reverb = makeReverb(audioCtx, 3, 2.5);
-            reverb.connect(masterGain);
-
-            // ── Rain ──
-            const noiseBuf = makeNoise(audioCtx, 4);
-            rainSrc = audioCtx.createBufferSource();
-            rainSrc.buffer = noiseBuf;
-            rainSrc.loop = true;
-
-            const bf1 = audioCtx.createBiquadFilter();
-            bf1.type = 'bandpass';
-            bf1.frequency.value = 1800;
-            bf1.Q.value = 0.4;
-
-            const bf2 = audioCtx.createBiquadFilter();
-            bf2.type = 'highpass';
-            bf2.frequency.value = 400;
-
-            const rainGain = audioCtx.createGain();
-            rainGain.gain.value = 0.18;
-
-            rainSrc.connect(bf1);
-            bf1.connect(bf2);
-            bf2.connect(rainGain);
-            rainGain.connect(masterGain);
-            rainSrc.start();
-
-            // ── Lo-fi piano ──
-            const pianoGain = audioCtx.createGain();
-            pianoGain.gain.value = 0.5;
-
-            const loPass = audioCtx.createBiquadFilter();
-            loPass.type = 'lowpass';
-            loPass.frequency.value = 2200;
-            loPass.Q.value = 0.7;
-
-            pianoGain.connect(loPass);
-            loPass.connect(reverb);
-
-            // vinyl crackle
-            const crackleGain = audioCtx.createGain();
-            crackleGain.gain.value = 0.04;
-            const crackleSrc = audioCtx.createBufferSource();
-            crackleSrc.buffer = makeNoise(audioCtx, 4);
-            crackleSrc.loop = true;
-
-            const crackleFilter = audioCtx.createBiquadFilter();
-            crackleFilter.type = 'highpass';
-            crackleFilter.frequency.value = 6000;
-
-            crackleSrc.connect(crackleFilter);
-            crackleFilter.connect(crackleGain);
-            crackleGain.connect(masterGain);
-            crackleSrc.start();
-
-            let chordIdx = 0;
-            let t = audioCtx.currentTime + 0.5;
-
-            function scheduleChord() {
-                if (!isPlaying) return;
-                const freqs = PROGRESSION[chordIdx];
-                const dur   = BARS * 4 * BEAT;
-
-                freqs.forEach((freq, i) => {
-                    const osc1 = audioCtx.createOscillator();
-                    const osc2 = audioCtx.createOscillator();
-                    const env  = audioCtx.createGain();
-
-                    osc1.type = 'triangle';
-                    osc2.type = 'sine';
-                    osc1.frequency.value = freq;
-                    osc2.frequency.value = freq * 1.0015;
-
-                    const noteT = t + i * 0.07;
-                    env.gain.setValueAtTime(0, noteT);
-                    env.gain.linearRampToValueAtTime(0.45, noteT + 0.09);
-                    env.gain.exponentialRampToValueAtTime(0.18, noteT + 0.6);
-                    env.gain.exponentialRampToValueAtTime(0.001, t + dur - 0.05);
-
-                    osc1.connect(env); osc2.connect(env);
-                    env.connect(pianoGain);
-
-                    osc1.start(noteT); osc1.stop(t + dur);
-                    osc2.start(noteT); osc2.stop(t + dur);
-                });
-
-                // occasional high melody note
-                if (Math.random() > 0.4) {
-                    const melodyFreq = freqs[2] * 2 * (Math.random() > 0.5 ? 1 : 1.125);
-                    const mOsc = audioCtx.createOscillator();
-                    const mEnv = audioCtx.createGain();
-                    mOsc.type = 'sine';
-                    mOsc.frequency.value = melodyFreq;
-                    const mT = t + (1 + Math.floor(Math.random() * 6)) * BEAT;
-                    mEnv.gain.setValueAtTime(0, mT);
-                    mEnv.gain.linearRampToValueAtTime(0.25, mT + 0.06);
-                    mEnv.gain.exponentialRampToValueAtTime(0.001, mT + BEAT * 1.5);
-                    mOsc.connect(mEnv);
-                    mEnv.connect(pianoGain);
-                    mOsc.start(mT);
-                    mOsc.stop(mT + BEAT * 2);
-                }
-
-                chordIdx = (chordIdx + 1) % PROGRESSION.length;
-                t += dur;
-
-                const wait = (t - audioCtx.currentTime - 0.4) * 1000;
-                pianoTimer = setTimeout(scheduleChord, Math.max(0, wait));
-            }
-
-            scheduleChord();
-        }
-
-        function stopAudio() {
-            if (pianoTimer) clearTimeout(pianoTimer);
-            if (rainSrc) { try { rainSrc.stop(); } catch(e) {} }
-            if (audioCtx) { audioCtx.close(); audioCtx = null; }
-            pianoTimer = null; rainSrc = null; masterGain = null;
-        }
-
-        function toggleAudio() {
-            if (isPlaying) {
-                isPlaying = false;
-                stopAudio();
-            } else {
-                isPlaying = true;
-                startAudio();
-            }
-            updateUI();
-        }
-
-        function updateUI() {
-            const icon  = document.getElementById('playIcon');
-            const label = document.getElementById('playLabel');
-            if (isPlaying) {
-                icon.innerHTML = '<rect x="1" y="1" width="3" height="10"/><rect x="6" y="1" width="3" height="10"/>';
-                label.textContent = 'playing — click to pause';
-            } else {
-                icon.innerHTML = '<polygon points="2,1 9,6 2,11"/>';
-                label.textContent = 'click anywhere to play';
-            }
-        }
-    </script>
+// ── INIT ──
+window.addEventListener('resize',()=>{ generate(); });
+generate(); draw(); grain();
+</script>
 </body>
 </html>
