@@ -180,9 +180,7 @@
     </div>
 
     <script>
-        // ── Set this after deploying the Apps Script ──────────────
-        const SCRIPT_URL = 'PASTE_YOUR_APPS_SCRIPT_URL_HERE';
-        // ──────────────────────────────────────────────────────────
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyCgrIw01BjQQgBHN3NlvPy2zMjj_05rcsu4AcQuAajWzqMxFII8ifFzBm6_7Zz7ZMm/exec';
 
         const DAYS   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
         const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -216,20 +214,20 @@
             return isNaN(d) ? null : d;
         }
 
-        function getField(row, ...names) {
-            for (const n of names) {
-                const key = Object.keys(row).find(k => k.trim().toLowerCase() === n.toLowerCase());
-                if (key && row[key] !== '' && row[key] !== null) return row[key].toString().trim();
-            }
-            return '';
-        }
-
         function normalizeAppt(row) {
+            const time = (row['Time'] || '').toString().trim();
+            const isBlankTime = !time || time === '12/30/1899' || time.startsWith('12/30/1899');
+            const doctor = (row['Doctor'] || '').trim();
+            const type   = (row['Type'] || '').trim();
+            const meta   = [
+                isBlankTime ? '' : time,
+                (doctor && doctor !== 'N/A') ? doctor : '',
+                (type && type !== 'N/A') ? type : ''
+            ].filter(Boolean).join(' · ');
             return {
-                date:        getField(row, 'date', 'appointment date', 'appt date', 'day', 'when'),
-                time:        getField(row, 'time', 'appointment time', 'appt time', 'start time', 'at'),
-                appointment: getField(row, 'appointment', 'appt', 'event', 'description', 'doctor', 'title', 'name', 'what'),
-                who:         getField(row, 'who', 'with', 'caregiver', 'driver', 'attending', 'person', 'lauren or meg', 'lb or meg')
+                date:        (row['Date'] || '').trim(),
+                appointment: (row['Facility/Appointment Type'] || '').trim(),
+                meta
             };
         }
 
@@ -247,10 +245,6 @@
 
             const gridWrap = document.getElementById('gridWrap');
 
-            if (SCRIPT_URL === 'PASTE_YOUR_APPS_SCRIPT_URL_HERE') {
-                gridWrap.innerHTML = '<div class="state-msg">Apps Script not configured yet.<br>Tell Claude to finish setup!</div>';
-                return;
-            }
 
             const today = ds(new Date());
             const grid  = document.createElement('div');
@@ -274,16 +268,16 @@
                 appointments
                     .map(normalizeAppt)
                     .filter(a => {
+                        if (!a.date || !a.appointment) return false;
                         const d = parseDate(a.date);
                         return d && ds(d) === dateStr;
                     })
                     .forEach(a => {
                         const card = document.createElement('div');
                         card.className = 'event-card';
-                        const meta = [a.time, a.who].filter(Boolean).join(' · ');
                         card.innerHTML = `
-                            <div class="event-name">${a.appointment || '(appointment)'}</div>
-                            ${meta ? `<div class="event-meta">${meta}</div>` : ''}
+                            <div class="event-name">${a.appointment}</div>
+                            ${a.meta ? `<div class="event-meta">${a.meta}</div>` : ''}
                         `;
                         events.appendChild(card);
                     });
@@ -310,10 +304,6 @@
         }
 
         async function fetchData() {
-            if (SCRIPT_URL === 'PASTE_YOUR_APPS_SCRIPT_URL_HERE') {
-                render();
-                return;
-            }
             try {
                 const r = await fetch(SCRIPT_URL, {redirect: 'follow'});
                 const data = await r.json();
