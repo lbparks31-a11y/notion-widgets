@@ -86,6 +86,10 @@
         {
           "id": "seasonal-make-charcuterie-tray",
           "text": "Make charcuterie tray"
+        },
+        {
+          "id": "seasonal-get-recipes-for-stuffed-mushro",
+          "text": "Get recipes for Stuffed Mushrooms and Beth Squares"
         }
       ]
     }
