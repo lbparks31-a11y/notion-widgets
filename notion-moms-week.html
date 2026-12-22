@@ -246,6 +246,63 @@
             return APPT_STYLES.default;
         }
 
+        // Holidays that delay Monday trash pickup to Tuesday (from local waste management schedule)
+        const HOLIDAYS = {
+            '2026-12-25': 'Christmas Day',
+            '2027-01-01': "New Year's Day",
+            '2027-01-18': 'MLK Day',
+            '2027-02-15': "Presidents' Day",
+            '2027-05-31': 'Memorial Day',
+            '2027-06-18': 'Juneteenth',
+            '2027-07-05': 'Independence Day',
+            '2027-09-06': 'Labor Day',
+            '2027-10-11': 'Columbus Day',
+            '2027-11-11': 'Veterans Day',
+            '2027-11-25': 'Thanksgiving',
+            '2027-12-24': 'Christmas',
+        };
+
+        // Recycling anchor: 12/28/2026 is a recycling pickup week
+        const RECYCLING_ANCHOR_MS = new Date(2026, 11, 28).getTime();
+        const MS_PER_WEEK = 7 * 24 * 60 * 60 * 1000;
+
+        function isRecyclingWeek(monday) {
+            const weeks = Math.round((monday.getTime() - RECYCLING_ANCHOR_MS) / MS_PER_WEEK);
+            return weeks % 2 === 0;
+        }
+
+        function getPickupEvents(days) {
+            const map = {};
+            days.forEach(d => { map[ds(d)] = []; });
+
+            const monday = days[0];
+            const mondayStr = ds(monday);
+            const holidayOnMonday = HOLIDAYS[mondayStr];
+
+            // If Monday is a holiday, pickup slides to Tuesday
+            const pickupDate = holidayOnMonday
+                ? new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 1)
+                : monday;
+            const pickupStr = ds(pickupDate);
+
+            if (map[pickupStr] !== undefined) {
+                map[pickupStr].push({ type: 'trash' });
+                if (isRecyclingWeek(monday)) {
+                    map[pickupStr].push({ type: 'recycling' });
+                }
+            }
+
+            // Show each holiday on its actual date
+            days.forEach(d => {
+                const dateStr = ds(d);
+                if (HOLIDAYS[dateStr]) {
+                    map[dateStr].push({ type: 'holiday', name: HOLIDAYS[dateStr] });
+                }
+            });
+
+            return map;
+        }
+
         function normalizeAppt(row) {
             const timeRaw = (row['Time'] || '').toString().trim();
             const isBlankTime = !timeRaw || timeRaw.startsWith('12/30/1899');
@@ -285,6 +342,8 @@
             const grid  = document.createElement('div');
             grid.className = 'day-grid';
 
+            const pickupEvents = getPickupEvents(days);
+
             days.forEach(day => {
                 const dateStr = ds(day);
                 const col     = document.createElement('div');
@@ -300,6 +359,18 @@
                 const events = document.createElement('div');
                 events.className = 'events-list';
 
+                // Holidays first
+                (pickupEvents[dateStr] || [])
+                    .filter(p => p.type === 'holiday')
+                    .forEach(p => {
+                        const card = document.createElement('div');
+                        card.className = 'event-card';
+                        card.style.background = 'rgba(190,150,40,0.13)';
+                        card.innerHTML = `<div class="event-name" style="color:#7a5500">${p.name}</div>`;
+                        events.appendChild(card);
+                    });
+
+                // Appointments
                 appointments
                     .map(normalizeAppt)
                     .filter(a => {
@@ -316,6 +387,22 @@
                             ${a.time ? `<span class="event-time" style="color:${a.style.text}">${a.time}</span>` : ''}
                             ${a.meta ? `<div class="event-meta" style="color:${a.style.text}">${a.meta}</div>` : ''}
                         `;
+                        events.appendChild(card);
+                    });
+
+                // Trash / Recycling pickup
+                (pickupEvents[dateStr] || [])
+                    .filter(p => p.type !== 'holiday')
+                    .forEach(p => {
+                        const card = document.createElement('div');
+                        card.className = 'event-card';
+                        if (p.type === 'trash') {
+                            card.style.background = 'rgba(100,100,100,0.09)';
+                            card.innerHTML = `<div class="event-name" style="color:#666">Trash</div>`;
+                        } else {
+                            card.style.background = 'rgba(60,160,80,0.14)';
+                            card.innerHTML = `<div class="event-name" style="color:#2a7a40">Recycling</div>`;
+                        }
                         events.appendChild(card);
                     });
 
