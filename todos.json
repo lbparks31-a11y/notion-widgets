@@ -78,6 +78,10 @@
         {
           "id": "seasonal-make-mushed-bologna",
           "text": "Make Mushed Bologna"
+        },
+        {
+          "id": "seasonal-make-pulled-pork",
+          "text": "Make Pulled Pork"
         }
       ]
     }
