@@ -5,14 +5,38 @@
       "label": "HOME",
       "color": "beige",
       "todos": [
-        {"id": "home-shelves",   "text": "Shelves"},
-        {"id": "home-mirrors",   "text": "Mirrors"},
-        {"id": "home-entryway",  "text": "Entryway table"},
-        {"id": "home-bidet",     "text": "Bidet"},
-        {"id": "home-disaster",  "text": "Disaster monitor"},
-        {"id": "home-basement",  "text": "Do basement"},
-        {"id": "home-pantry",    "text": "Pantry"},
-        {"id": "home-office-cab","text": "Office cabinet"}
+        {
+          "id": "home-shelves",
+          "text": "Shelves"
+        },
+        {
+          "id": "home-mirrors",
+          "text": "Mirrors"
+        },
+        {
+          "id": "home-entryway",
+          "text": "Entryway table"
+        },
+        {
+          "id": "home-bidet",
+          "text": "Bidet"
+        },
+        {
+          "id": "home-disaster",
+          "text": "Disaster monitor"
+        },
+        {
+          "id": "home-basement",
+          "text": "Do basement"
+        },
+        {
+          "id": "home-pantry",
+          "text": "Pantry"
+        },
+        {
+          "id": "home-office-cab",
+          "text": "Office cabinet"
+        }
       ]
     },
     {
@@ -20,8 +44,14 @@
       "label": "LIFE ADMIN",
       "color": "sage",
       "todos": [
-        {"id": "life-license", "text": "License renewal (due Jan 31)"},
-        {"id": "life-office",  "text": "Setup office"}
+        {
+          "id": "life-license",
+          "text": "License renewal (due Jan 31)"
+        },
+        {
+          "id": "life-office",
+          "text": "Setup office"
+        }
       ]
     },
     {
@@ -29,8 +59,18 @@
       "label": "SEASONAL",
       "color": "rose",
       "todos": [
-        {"id": "seasonal-photos", "text": "Print photos for mom and us"},
-        {"id": "seasonal-wrap",   "text": "Wrap presents"}
+        {
+          "id": "seasonal-photos",
+          "text": "Print photos for mom and us"
+        },
+        {
+          "id": "seasonal-wrap",
+          "text": "Wrap presents"
+        },
+        {
+          "id": "seasonal-lehman-christmas-card",
+          "text": "Lehman christmas card"
+        }
       ]
     }
   ]
