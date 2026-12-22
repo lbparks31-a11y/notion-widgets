@@ -13,9 +13,8 @@
             display: flex;
             flex-direction: column;
             align-items: stretch;
-            min-height: 100vh;
-            padding: 12px 12px 0;
-            gap: 4px;
+            height: 100vh;
+            padding: 12px;
         }
 
         .section-label {
@@ -25,20 +24,27 @@
             letter-spacing: 2px;
             text-transform: uppercase;
             color: #c4a06a;
-            padding: 4px 10px;
-            border: 1px solid rgba(196,160,106,0.35);
-            border-radius: 8px;
-            background: rgba(196,160,106,0.08);
+            padding: 0 0 8px;
+            border-bottom: 1px solid rgba(196,160,106,0.25);
         }
 
-        .widget {
-            width: 100%;
+        .card {
+            flex: 1;
             background: #f5ede0;
             border-radius: 20px;
             padding: 14px 16px;
             display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-height: 0;
+        }
+
+        .widget {
+            flex: 1;
+            display: flex;
             align-items: stretch;
             gap: 4px;
+            min-height: 0;
         }
 
         .day-col {
@@ -119,8 +125,10 @@
     </style>
 </head>
 <body>
-    <div class="section-label">This Week's Meals</div>
-    <div class="widget" id="week"></div>
+    <div class="card">
+        <div class="section-label">This Week's Meals</div>
+        <div class="widget" id="week"></div>
+    </div>
 
     <script>
         const WEEK   = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];

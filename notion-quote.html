@@ -26,10 +26,8 @@
             letter-spacing: 2px;
             text-transform: uppercase;
             color: #7a9870;
-            padding: 4px 10px;
-            border: 1px solid rgba(122,152,112,0.35);
-            border-radius: 8px;
-            background: rgba(122,152,112,0.08);
+            padding: 0 0 8px;
+            border-bottom: 1px solid rgba(122,152,112,0.25);
         }
 
         .card {
@@ -39,10 +37,17 @@
             overflow: hidden;
             display: flex;
             flex-direction: column;
-            justify-content: center;
+            justify-content: flex-start;
             padding: 24px 22px 20px;
             gap: 0;
             position: relative;
+        }
+
+        .quote-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
         }
 
         /* Big decorative open-quote mark */
@@ -97,7 +102,6 @@
     </style>
 </head>
 <body>
-    <div class="section-label">Quote of the Day</div>
     <div class="card">
         <svg class="leaf-tr" viewBox="0 0 36 44" width="24" height="30" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M 18,42 Q 4,30 8,12 Q 15,28 18,42 Z" fill="#7a9870"/>
@@ -105,11 +109,14 @@
             <line x1="18" y1="42" x2="18" y2="10" stroke="#3a5828" stroke-width="1.4" stroke-linecap="round"/>
         </svg>
 
-        <div class="open-quote">"</div>
-        <div class="quote-text" id="quote"></div>
-        <div class="bottom-row">
-            <div class="attribution" id="author"></div>
-            <div class="close-quote">"</div>
+        <div class="section-label">Quote of the Day</div>
+        <div class="quote-content">
+            <div class="open-quote">"</div>
+            <div class="quote-text" id="quote"></div>
+            <div class="bottom-row">
+                <div class="attribution" id="author"></div>
+                <div class="close-quote">"</div>
+            </div>
         </div>
     </div>
 
