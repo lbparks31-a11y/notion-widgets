@@ -15,7 +15,18 @@
             align-items: stretch;
             height: 100vh;
             padding: 12px;
-            gap: 4px;
+        }
+
+        .card {
+            flex: 1;
+            min-height: 0;
+            background: #d4e0c8;
+            border-radius: 20px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 14px 22px 16px;
+            position: relative;
         }
 
         .section-label {
@@ -27,70 +38,8 @@
             text-transform: uppercase;
             color: #4a6838;
             margin: 0 -22px;
-            padding: 0 22px 8px;
+            padding: 0 22px 10px;
             border-bottom: 1px solid rgba(58,88,44,0.22);
-        }
-
-        .card {
-            flex: 1;
-            background: #d4e0c8;
-            border-radius: 20px;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            justify-content: flex-start;
-            padding: 24px 22px 20px;
-            gap: 0;
-            position: relative;
-        }
-
-        .quote-content {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-        }
-
-        /* Big decorative open-quote mark */
-        .open-quote {
-            font-family: Georgia, serif;
-            font-size: clamp(72px, 18vw, 120px);
-            color: #3a5828;
-            line-height: 0.75;
-            margin-bottom: 8px;
-            user-select: none;
-        }
-
-        .quote-text {
-            font-size: clamp(12px, 2.6vw, 17px);
-            font-style: normal;
-            color: #3a5828;
-            line-height: 1.65;
-            padding-left: 4px;
-        }
-
-        .bottom-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-            margin-top: 14px;
-            padding-left: 4px;
-        }
-
-        .attribution {
-            font-size: clamp(9px, 1.6vw, 11px);
-            color: #7a9870;
-            font-style: normal;
-        }
-
-        /* Big decorative close-quote mark (bottom right) */
-        .close-quote {
-            font-family: Georgia, serif;
-            font-size: clamp(48px, 12vw, 80px);
-            color: #3a5828;
-            line-height: 0.6;
-            user-select: none;
-            align-self: flex-end;
         }
 
         /* Subtle leaf accent top-right */
@@ -98,19 +47,76 @@
             position: absolute;
             top: 14px;
             right: 14px;
-            opacity: 0.5;
+            opacity: 0.45;
+            pointer-events: none;
+        }
+
+        .quote-content {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow: hidden;
+            padding-top: 10px;
+            gap: 8px;
+        }
+
+        .open-quote {
+            font-family: Georgia, serif;
+            font-size: clamp(36px, 7vw, 52px);
+            color: #3a5828;
+            line-height: 1;
+            flex-shrink: 0;
+            user-select: none;
+        }
+
+        .quote-text {
+            font-size: clamp(11px, 2vw, 14px);
+            font-style: normal;
+            color: #3a5828;
+            line-height: 1.6;
+            padding-left: 4px;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 4;
+            -webkit-box-orient: vertical;
+        }
+
+        .bottom-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-shrink: 0;
+            padding-left: 4px;
+        }
+
+        .attribution {
+            font-size: clamp(9px, 1.4vw, 11px);
+            color: #7a9870;
+        }
+
+        .close-quote {
+            font-family: Georgia, serif;
+            font-size: clamp(28px, 5vw, 40px);
+            color: #3a5828;
+            line-height: 0.7;
+            user-select: none;
         }
     </style>
 </head>
 <body>
     <div class="card">
-        <svg class="leaf-tr" viewBox="0 0 36 44" width="24" height="30" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <svg class="leaf-tr" viewBox="0 0 36 44" width="22" height="28" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M 18,42 Q 4,30 8,12 Q 15,28 18,42 Z" fill="#7a9870"/>
             <path d="M 18,42 Q 32,30 28,12 Q 21,28 18,42 Z" fill="#7a9870"/>
             <line x1="18" y1="42" x2="18" y2="10" stroke="#3a5828" stroke-width="1.4" stroke-linecap="round"/>
         </svg>
 
         <div class="section-label">Quote of the Day</div>
+
         <div class="quote-content">
             <div class="open-quote">"</div>
             <div class="quote-text" id="quote"></div>
