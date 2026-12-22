@@ -11,52 +11,130 @@
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             background: transparent;
             display: flex;
+            flex-direction: column;
             align-items: stretch;
             height: 100vh;
             padding: 12px;
+            gap: 4px;
         }
 
-        .widget {
+        .section-label {
+            flex-shrink: 0;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #c4a06a;
+            padding: 0 4px;
+        }
+
+        .card {
             flex: 1;
-            text-align: center;
             background: #f5ede0;
             border-radius: 20px;
-            padding: 20px;
+            padding: 18px 20px 14px;
             display: flex;
             flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 16px;
+            gap: 0;
+            min-height: 0;
         }
 
         .location {
-            font-size: 11px;
+            font-size: 10px;
             font-weight: 700;
             color: #c4a06a;
             letter-spacing: 1.5px;
             text-transform: uppercase;
+            margin-bottom: 10px;
+            flex-shrink: 0;
         }
 
-        .icon-wrap { width: 130px; height: 130px; }
-        .icon-wrap svg { width: 100%; height: 100%; overflow: visible; }
+        /* Current weather: temp left, icon right */
+        .current {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .current-left {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
 
         .temp {
-            font-size: 72px;
+            font-size: clamp(48px, 11vw, 72px);
             font-weight: 700;
             color: #6b4c2a;
-            letter-spacing: -3px;
+            letter-spacing: -2px;
             line-height: 1;
         }
 
         .condition {
-            font-size: 14px;
+            font-size: 13px;
             color: #a07a4a;
             font-weight: 500;
-            letter-spacing: 0.5px;
         }
 
-        .loading { font-size: 11px; color: #c4a06a; }
-        .error   { font-size: 11px; color: #c97e84; }
+        .icon-wrap {
+            width: clamp(70px, 18vw, 110px);
+            height: clamp(70px, 18vw, 110px);
+            flex-shrink: 0;
+        }
+
+        .icon-wrap svg { width: 100%; height: 100%; overflow: visible; }
+
+        /* Divider */
+        .divider {
+            height: 1px;
+            background: rgba(107,76,42,0.1);
+            margin: 10px 0 8px;
+            flex-shrink: 0;
+        }
+
+        /* Forecast row */
+        .forecast {
+            flex-shrink: 0;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+        }
+
+        .forecast-day {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .fc-label {
+            font-size: 9px;
+            font-weight: 700;
+            color: #c4a06a;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .fc-icon {
+            width: 28px;
+            height: 28px;
+        }
+
+        .fc-icon svg { width: 100%; height: 100%; overflow: visible; }
+
+        .fc-temps {
+            font-size: 10px;
+            color: #a07a4a;
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        .fc-temps .hi { font-weight: 700; color: #6b4c2a; }
+
+        .loading { font-size: 11px; color: #c4a06a; text-align: center; padding: 20px 0; }
+        .error   { font-size: 11px; color: #c97e84; text-align: center; padding: 20px 0; }
 
         /* ── animations ── */
         @keyframes spin      { to { transform: rotate(360deg); } }
@@ -75,28 +153,30 @@
     </style>
 </head>
 <body>
-    <div class="widget">
-        <div class="location" id="location">Locating...</div>
-        <div class="icon-wrap" id="icon"></div>
-        <div class="temp" id="temp"></div>
-        <div class="condition" id="condition"><span class="loading">Loading weather…</span></div>
+    <div class="section-label">Weather</div>
+    <div class="card">
+        <div class="location" id="location">Locating…</div>
+        <div class="current" id="current">
+            <div class="loading">Loading weather…</div>
+        </div>
+        <div class="divider" id="divider" style="display:none"></div>
+        <div class="forecast" id="forecast"></div>
     </div>
 
     <script>
         const SK = '#6b4c2a';
 
-        function mkSVG(body) {
-            return `<svg viewBox="0 0 60 60" fill="none" stroke="${SK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+        function mkSVG(body, vb) {
+            vb = vb || '0 0 60 60';
+            return `<svg viewBox="${vb}" fill="none" stroke="${SK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
         }
 
-        // cloud: left edge at x, top at y; spans ~40×24
         function cloud(ox, oy, cls) {
             ox = ox || 0; oy = oy || 0; cls = cls || 'cloud-anim';
             const x = 10+ox, y = 14+oy;
             return `<path class="${cls}" d="M${x},${y+18} Q${x},${y+10} ${x+8},${y+10} Q${x+10},${y} ${x+20},${y} Q${x+30},${y} ${x+32},${y+10} Q${x+40},${y+10} ${x+40},${y+18} Q${x+40},${y+24} ${x+32},${y+24} L${x+8},${y+24} Q${x},${y+24} ${x},${y+18} Z"/>`;
         }
 
-        // sun group: circle + 8 rays, centered at cx,cy
         function sunGroup(cx, cy, cr, ri, ro) {
             const rays = Array.from({length:8}, (_,i) => {
                 const a = i * Math.PI / 4;
@@ -106,97 +186,70 @@
         }
 
         const ICONS = {
-            clear: () => mkSVG(
-                sunGroup(30, 30, 10, 14, 19)
-            ),
-
-            mainClear: () => mkSVG(
-                sunGroup(16, 16, 6, 9, 13) +
-                cloud(0, 8)
-            ),
-
-            partly: () => mkSVG(
-                sunGroup(14, 13, 6, 9, 13) +
-                cloud(0, 4)
-            ),
-
-            overcast: () => mkSVG(
-                `<path class="cloud-anim" d="M6,36 Q6,26 16,26 Q17,16 28,16 Q38,16 40,24 Q48,22 50,30 Q56,30 56,38 Q56,44 48,44 L14,44 Q6,44 6,36 Z"/>`
-            ),
-
-            foggy: () => mkSVG(
-                cloud(-2, -4) +
-                `<line class="fog" x1="6" y1="42" x2="54" y2="42"/>` +
-                `<line class="fog" style="animation-delay:.4s;animation-direction:reverse" x1="10" y1="49" x2="50" y2="49"/>` +
-                `<line class="fog" style="animation-delay:.8s" x1="14" y1="56" x2="46" y2="56"/>`
-            ),
-
-            drizzle: () => mkSVG(
-                cloud() +
-                [22,30,38].map((x,i) =>
-                    `<line class="rain-line" style="animation-delay:${(i*0.4).toFixed(1)}s" x1="${x}" y1="42" x2="${x-1}" y2="50"/>`
-                ).join('')
-            ),
-
-            rain: () => mkSVG(
-                cloud() +
-                [17,26,35,44].map((x,i) =>
-                    `<line class="rain-line" style="animation-delay:${(i*0.32).toFixed(1)}s" x1="${x}" y1="41" x2="${x-2}" y2="53"/>`
-                ).join('')
-            ),
-
-            snow: () => mkSVG(
-                cloud() +
-                [[20,46],[30,50],[40,46]].map(([x,y],i) =>
-                    `<circle class="snow-dot" style="animation-delay:${(i*0.7).toFixed(1)}s" cx="${x}" cy="${y}" r="2.5"/>`
-                ).join('')
-            ),
-
-            storm: () => mkSVG(
-                cloud() +
-                `<polyline class="bolt" points="30,42 24,52 30,52 24,60"/>`
-            )
+            clear:     () => mkSVG(sunGroup(30, 30, 10, 14, 19)),
+            mainClear: () => mkSVG(sunGroup(16, 16, 6, 9, 13) + cloud(0, 8)),
+            partly:    () => mkSVG(sunGroup(14, 13, 6, 9, 13) + cloud(0, 4)),
+            overcast:  () => mkSVG(`<path class="cloud-anim" d="M6,36 Q6,26 16,26 Q17,16 28,16 Q38,16 40,24 Q48,22 50,30 Q56,30 56,38 Q56,44 48,44 L14,44 Q6,44 6,36 Z"/>`),
+            foggy:     () => mkSVG(cloud(-2, -4) + `<line class="fog" x1="6" y1="42" x2="54" y2="42"/><line class="fog" style="animation-delay:.4s;animation-direction:reverse" x1="10" y1="49" x2="50" y2="49"/><line class="fog" style="animation-delay:.8s" x1="14" y1="56" x2="46" y2="56"/>`),
+            drizzle:   () => mkSVG(cloud() + [22,30,38].map((x,i) => `<line class="rain-line" style="animation-delay:${(i*0.4).toFixed(1)}s" x1="${x}" y1="42" x2="${x-1}" y2="50"/>`).join('')),
+            rain:      () => mkSVG(cloud() + [17,26,35,44].map((x,i) => `<line class="rain-line" style="animation-delay:${(i*0.32).toFixed(1)}s" x1="${x}" y1="41" x2="${x-2}" y2="53"/>`).join('')),
+            snow:      () => mkSVG(cloud() + [[20,46],[30,50],[40,46]].map(([x,y],i) => `<circle class="snow-dot" style="animation-delay:${(i*0.7).toFixed(1)}s" cx="${x}" cy="${y}" r="2.5"/>`).join('')),
+            storm:     () => mkSVG(cloud() + `<polyline class="bolt" points="30,42 24,52 30,52 24,60"/>`)
         };
 
         const WM = {
-            0: [ICONS.clear,     'Clear Sky'],
-            1: [ICONS.mainClear, 'Mainly Clear'],
-            2: [ICONS.partly,    'Partly Cloudy'],
-            3: [ICONS.overcast,  'Overcast'],
-           45: [ICONS.foggy,     'Foggy'],
-           48: [ICONS.foggy,     'Icy Fog'],
-           51: [ICONS.drizzle,   'Light Drizzle'],
-           53: [ICONS.drizzle,   'Drizzle'],
-           55: [ICONS.drizzle,   'Heavy Drizzle'],
-           61: [ICONS.rain,      'Light Rain'],
-           63: [ICONS.rain,      'Rain'],
-           65: [ICONS.rain,      'Heavy Rain'],
-           71: [ICONS.snow,      'Light Snow'],
-           73: [ICONS.snow,      'Snow'],
-           75: [ICONS.snow,      'Heavy Snow'],
-           77: [ICONS.snow,      'Snow Grains'],
-           80: [ICONS.rain,      'Rain Showers'],
-           81: [ICONS.rain,      'Showers'],
-           82: [ICONS.rain,      'Heavy Showers'],
-           85: [ICONS.snow,      'Snow Showers'],
-           86: [ICONS.snow,      'Heavy Snow Showers'],
-           95: [ICONS.storm,     'Thunderstorm'],
-           96: [ICONS.storm,     'Thunderstorm'],
-           99: [ICONS.storm,     'Thunderstorm']
+            0:[ICONS.clear,'Clear Sky'], 1:[ICONS.mainClear,'Mainly Clear'], 2:[ICONS.partly,'Partly Cloudy'],
+            3:[ICONS.overcast,'Overcast'], 45:[ICONS.foggy,'Foggy'], 48:[ICONS.foggy,'Icy Fog'],
+            51:[ICONS.drizzle,'Light Drizzle'], 53:[ICONS.drizzle,'Drizzle'], 55:[ICONS.drizzle,'Heavy Drizzle'],
+            61:[ICONS.rain,'Light Rain'], 63:[ICONS.rain,'Rain'], 65:[ICONS.rain,'Heavy Rain'],
+            71:[ICONS.snow,'Light Snow'], 73:[ICONS.snow,'Snow'], 75:[ICONS.snow,'Heavy Snow'],
+            77:[ICONS.snow,'Snow Grains'], 80:[ICONS.rain,'Rain Showers'], 81:[ICONS.rain,'Showers'],
+            82:[ICONS.rain,'Heavy Showers'], 85:[ICONS.snow,'Snow Showers'], 86:[ICONS.snow,'Heavy Snow Showers'],
+            95:[ICONS.storm,'Thunderstorm'], 96:[ICONS.storm,'Thunderstorm'], 99:[ICONS.storm,'Thunderstorm']
         };
+
+        const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
         async function init() {
             try {
-                const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=44.9778&longitude=-93.2650&current=temperature_2m,weather_code&temperature_unit=fahrenheit');
+                const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=44.9778&longitude=-93.2650&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&temperature_unit=fahrenheit&timezone=America%2FChicago&forecast_days=5');
                 const d = await r.json();
-                const {weather_code: code, temperature_2m: rawTemp} = d.current;
+
+                const { weather_code: code, temperature_2m: rawTemp } = d.current;
                 const [iconFn, cond] = WM[code] || [ICONS.clear, 'Unknown'];
+
                 document.getElementById('location').textContent = 'Minneapolis, MN';
-                document.getElementById('icon').innerHTML = iconFn();
-                document.getElementById('temp').textContent = Math.round(rawTemp) + '°';
-                document.getElementById('condition').textContent = cond;
+
+                document.getElementById('current').innerHTML = `
+                    <div class="current-left">
+                        <div class="temp">${Math.round(rawTemp)}°</div>
+                        <div class="condition">${cond}</div>
+                    </div>
+                    <div class="icon-wrap">${iconFn()}</div>
+                `;
+
+                // Forecast: days 1–4 (skip today at index 0)
+                const { time, weather_code: wCodes, temperature_2m_max: highs, temperature_2m_min: lows } = d.daily;
+                const forecastEl = document.getElementById('forecast');
+                forecastEl.innerHTML = time.slice(1, 5).map((dateStr, i) => {
+                    const idx = i + 1;
+                    const dayName = DAYS[new Date(dateStr + 'T12:00:00').getDay()];
+                    const [fcIcon] = WM[wCodes[idx]] || [ICONS.clear];
+                    const miniSVG = fcIcon().replace('viewBox="0 0 60 60"', 'viewBox="0 0 60 60"'); // keep same
+                    return `
+                        <div class="forecast-day">
+                            <div class="fc-label">${dayName}</div>
+                            <div class="fc-icon">${miniSVG}</div>
+                            <div class="fc-temps">
+                                <span class="hi">${Math.round(highs[idx])}°</span><br>
+                                <span>${Math.round(lows[idx])}°</span>
+                            </div>
+                        </div>`;
+                }).join('');
+
+                document.getElementById('divider').style.display = '';
             } catch {
-                document.getElementById('condition').innerHTML = '<span class="error">Could not load weather</span>';
+                document.getElementById('current').innerHTML = '<div class="error">Could not load weather</div>';
             }
         }
 
