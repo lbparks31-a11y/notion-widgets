@@ -51,6 +51,10 @@
         {
           "id": "life-office",
           "text": "Setup office"
+        },
+        {
+          "id": "life-update-timecard",
+          "text": "Update timecard"
         }
       ]
     },
