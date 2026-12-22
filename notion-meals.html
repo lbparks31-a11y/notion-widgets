@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Today's Meals</title>
+    <title>This Week's Meals</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -21,228 +21,146 @@
             width: 100%;
             background: #f5ede0;
             border-radius: 20px;
-            padding: 16px 24px;
+            padding: 14px 16px;
             display: flex;
-            align-items: center;
-            gap: 0;
+            align-items: stretch;
+            gap: 4px;
         }
 
-        /* Date column */
-        .col-date {
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            flex-shrink: 0;
-            min-width: 72px;
-        }
-
-        .day-name {
-            font-size: 11px;
-            font-weight: 700;
-            color: #6b4c2a;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-            line-height: 1;
-            margin-bottom: 3px;
-        }
-
-        .day-date {
-            font-size: 10px;
-            font-weight: 600;
-            color: #c4a06a;
-            letter-spacing: 0.8px;
-            text-transform: uppercase;
-        }
-
-        /* Vertical divider */
-        .vdivider {
-            width: 1.5px;
-            height: 44px;
-            background: rgba(107,76,42,0.12);
-            margin: 0 20px;
-            flex-shrink: 0;
-        }
-
-        /* Tonight column */
-        .col-tonight {
+        .day-col {
             flex: 1;
             display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: 14px;
-            min-width: 0;
+            padding: 10px 6px;
+            border-radius: 12px;
+            text-align: center;
+            transition: background 0.2s;
         }
 
-        .tonight-emoji {
-            font-size: 36px;
-            line-height: 1;
-            flex-shrink: 0;
+        .day-col.today {
+            background: rgba(107,76,42,0.1);
         }
 
-        .tonight-text {
-            min-width: 0;
-        }
-
-        .tonight-label {
+        .day-label {
             font-size: 9px;
             font-weight: 700;
             color: #c4a06a;
-            letter-spacing: 1.5px;
+            letter-spacing: 1.2px;
             text-transform: uppercase;
-            margin-bottom: 4px;
+            margin-bottom: 7px;
         }
 
-        .tonight-name {
-            font-size: 16px;
-            font-weight: 700;
-            color: #6b4c2a;
-            line-height: 1.2;
+        .day-col.today .day-label {
+            color: #a07a4a;
+        }
+
+        .meal-emoji {
+            font-size: 22px;
+            line-height: 1;
+            margin-bottom: 7px;
+        }
+
+        .day-col.today .meal-emoji {
+            font-size: 28px;
+        }
+
+        .meal-name {
+            font-size: 10px;
+            font-weight: 500;
+            color: #a07a4a;
+            line-height: 1.35;
             text-decoration: none;
-            display: block;
-            white-space: nowrap;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
             overflow: hidden;
-            text-overflow: ellipsis;
             transition: color 0.15s;
         }
 
-        .tonight-name:hover { color: #c4a06a; }
+        .meal-name:hover { color: #6b4c2a; }
+
+        .day-col.today .meal-name {
+            font-size: 11px;
+            font-weight: 700;
+            color: #6b4c2a;
+        }
 
         .no-meal {
-            font-size: 14px;
-            color: #a07a4a;
+            font-size: 10px;
+            color: #c4a06a;
             font-style: italic;
         }
 
-        /* Tomorrow column */
-        .col-tomorrow {
-            display: flex;
-            align-items: center;
-            gap: 10px;
+        .vdivider {
+            width: 1px;
+            background: rgba(107,76,42,0.1);
+            align-self: stretch;
+            margin: 6px 0;
             flex-shrink: 0;
-        }
-
-        .tomorrow-emoji {
-            font-size: 22px;
-            line-height: 1;
-            flex-shrink: 0;
-        }
-
-        .tomorrow-text {}
-
-        .tomorrow-label {
-            font-size: 9px;
-            font-weight: 700;
-            color: #c4a06a;
-            letter-spacing: 1.5px;
-            text-transform: uppercase;
-            margin-bottom: 4px;
-        }
-
-        .tomorrow-name {
-            font-size: 12px;
-            font-weight: 600;
-            color: #a07a4a;
-            text-decoration: none;
-            line-height: 1.2;
-            display: block;
-            max-width: 160px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            transition: color 0.15s;
-        }
-
-        .tomorrow-name:hover { color: #6b4c2a; }
-
-        .loading {
-            font-size: 11px;
-            color: #c4a06a;
         }
     </style>
 </head>
 <body>
-    <div class="widget">
-
-        <div class="col-date">
-            <div class="day-name" id="day-name"></div>
-            <div class="day-date" id="day-date"></div>
-        </div>
-
-        <div class="vdivider"></div>
-
-        <div class="col-tonight">
-            <div class="tonight-emoji" id="tonight-emoji">🍽️</div>
-            <div class="tonight-text">
-                <div class="tonight-label">Tonight's Dinner</div>
-                <div id="tonight-name"><span class="loading">Loading…</span></div>
-            </div>
-        </div>
-
-        <div class="vdivider"></div>
-
-        <div class="col-tomorrow">
-            <div class="tomorrow-emoji" id="tomorrow-emoji">🌿</div>
-            <div class="tomorrow-text">
-                <div class="tomorrow-label">Tomorrow</div>
-                <div id="tomorrow-name"><span class="loading">…</span></div>
-            </div>
-        </div>
-
-    </div>
+    <div class="widget" id="week"></div>
 
     <script>
-        const DAYS   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-        const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        const WEEK   = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+        const ABBREV = ['MON','TUE','WED','THU','FRI','SAT','SUN'];
+        const JS_DAY = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 
-        const now         = new Date();
-        const todayDay    = DAYS[now.getDay()];
-        const tomorrowDay = DAYS[(now.getDay() + 1) % 7];
-
-        document.getElementById('day-name').textContent = todayDay.toUpperCase();
-        document.getElementById('day-date').textContent = MONTHS[now.getMonth()] + ' ' + now.getDate();
+        const todayName = JS_DAY[new Date().getDay()];
 
         fetch('meals.json?t=' + Date.now())
             .then(r => r.json())
             .then(data => {
-                const today    = data.meals[todayDay];
-                const tomorrow = data.meals[tomorrowDay];
+                const container = document.getElementById('week');
+                container.innerHTML = '';
 
-                // Tonight
-                if (today) {
-                    document.getElementById('tonight-emoji').textContent = today.emoji;
-                    const a = document.createElement('a');
-                    a.className = 'tonight-name';
-                    a.textContent = today.name;
-                    a.href = today.url;
-                    a.target = '_blank';
-                    const wrap = document.getElementById('tonight-name');
-                    wrap.innerHTML = '';
-                    wrap.appendChild(a);
-                } else {
-                    document.getElementById('tonight-emoji').textContent = '🌿';
-                    document.getElementById('tonight-name').innerHTML =
-                        '<span class="no-meal">Nothing planned</span>';
-                }
+                WEEK.forEach((day, i) => {
+                    const isToday = day === todayName;
+                    const meal = data.meals[day];
 
-                // Tomorrow
-                if (tomorrow) {
-                    document.getElementById('tomorrow-emoji').textContent = tomorrow.emoji;
-                    const a = document.createElement('a');
-                    a.className = 'tomorrow-name';
-                    a.textContent = tomorrow.name;
-                    a.href = tomorrow.url;
-                    a.target = '_blank';
-                    const wrap = document.getElementById('tomorrow-name');
-                    wrap.innerHTML = '';
-                    wrap.appendChild(a);
-                } else {
-                    document.getElementById('tomorrow-emoji').textContent = '🌿';
-                    document.getElementById('tomorrow-name').innerHTML =
-                        '<span class="tomorrow-name" style="cursor:default">Nothing planned</span>';
-                }
+                    // Divider before each column except the first
+                    if (i > 0) {
+                        const div = document.createElement('div');
+                        div.className = 'vdivider';
+                        container.appendChild(div);
+                    }
+
+                    const col = document.createElement('div');
+                    col.className = 'day-col' + (isToday ? ' today' : '');
+
+                    const label = document.createElement('div');
+                    label.className = 'day-label';
+                    label.textContent = ABBREV[i];
+                    col.appendChild(label);
+
+                    const emoji = document.createElement('div');
+                    emoji.className = 'meal-emoji';
+                    emoji.textContent = meal ? meal.emoji : '🌿';
+                    col.appendChild(emoji);
+
+                    if (meal) {
+                        const a = document.createElement('a');
+                        a.className = 'meal-name';
+                        a.textContent = meal.name;
+                        a.href = meal.url;
+                        a.target = '_blank';
+                        col.appendChild(a);
+                    } else {
+                        const span = document.createElement('span');
+                        span.className = 'no-meal';
+                        span.textContent = '—';
+                        col.appendChild(span);
+                    }
+
+                    container.appendChild(col);
+                });
             })
             .catch(() => {
-                document.getElementById('tonight-name').innerHTML =
-                    '<span class="loading">Could not load meals</span>';
+                document.getElementById('week').innerHTML =
+                    '<div style="padding:16px;font-size:11px;color:#c4a06a;">Could not load meals</div>';
             });
     </script>
 </body>
