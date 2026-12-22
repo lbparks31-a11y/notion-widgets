@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Today's Meals</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: transparent;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 12px;
+        }
+
+        .widget {
+            width: 100%;
+            max-width: 220px;
+            background: #f5ede0;
+            border-radius: 20px;
+            padding: 18px 20px;
+        }
+
+        .date {
+            font-size: 10px;
+            font-weight: 700;
+            color: #c4a06a;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        .section-label {
+            font-size: 9px;
+            font-weight: 700;
+            color: #c4a06a;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .today-emoji {
+            font-size: 42px;
+            line-height: 1;
+            margin-bottom: 10px;
+        }
+
+        .today-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: #6b4c2a;
+            line-height: 1.25;
+            text-decoration: none;
+            display: block;
+            transition: color 0.15s;
+        }
+
+        .today-name:hover {
+            color: #c4a06a;
+        }
+
+        .no-meal {
+            font-size: 13px;
+            color: #a07a4a;
+            font-style: italic;
+        }
+
+        .divider {
+            border: none;
+            border-top: 1.5px solid rgba(107,76,42,0.1);
+            margin: 14px 0;
+        }
+
+        .tomorrow-label {
+            font-size: 9px;
+            font-weight: 700;
+            color: #c4a06a;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+
+        .tomorrow-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tomorrow-emoji {
+            font-size: 20px;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+
+        .tomorrow-name {
+            font-size: 12px;
+            font-weight: 600;
+            color: #a07a4a;
+            text-decoration: none;
+            line-height: 1.3;
+            transition: color 0.15s;
+        }
+
+        .tomorrow-name:hover {
+            color: #6b4c2a;
+        }
+
+        .loading {
+            font-size: 11px;
+            color: #c4a06a;
+            letter-spacing: 0.3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="widget">
+        <div class="date" id="date"></div>
+        <div class="section-label">Tonight's Dinner</div>
+        <div class="today-emoji" id="today-emoji">🍽️</div>
+        <div id="today-name"><span class="loading">Loading...</span></div>
+        <hr class="divider">
+        <div class="tomorrow-label">Tomorrow</div>
+        <div class="tomorrow-row">
+            <span class="tomorrow-emoji" id="tomorrow-emoji"></span>
+            <span id="tomorrow-name"></span>
+        </div>
+    </div>
+
+    <script>
+        const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+        const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+        const now = new Date();
+        const todayDay = DAYS[now.getDay()];
+        const tomorrowDay = DAYS[(now.getDay() + 1) % 7];
+
+        document.getElementById('date').textContent =
+            todayDay.toUpperCase() + ' · ' + MONTHS[now.getMonth()] + ' ' + now.getDate();
+
+        fetch('meals.json?t=' + Date.now())
+            .then(r => r.json())
+            .then(data => {
+                const today = data.meals[todayDay];
+                const tomorrow = data.meals[tomorrowDay];
+
+                // Today
+                if (today) {
+                    document.getElementById('today-emoji').textContent = today.emoji;
+                    const a = document.createElement('a');
+                    a.className = 'today-name';
+                    a.textContent = today.name;
+                    a.href = today.url;
+                    a.target = '_blank';
+                    const container = document.getElementById('today-name');
+                    container.innerHTML = '';
+                    container.appendChild(a);
+                } else {
+                    document.getElementById('today-emoji').textContent = '🌿';
+                    document.getElementById('today-name').innerHTML =
+                        '<span class="no-meal">Nothing planned</span>';
+                }
+
+                // Tomorrow
+                if (tomorrow) {
+                    document.getElementById('tomorrow-emoji').textContent = tomorrow.emoji;
+                    const a = document.createElement('a');
+                    a.className = 'tomorrow-name';
+                    a.textContent = tomorrow.name;
+                    a.href = tomorrow.url;
+                    a.target = '_blank';
+                    document.getElementById('tomorrow-name').appendChild(a);
+                } else {
+                    document.getElementById('tomorrow-emoji').textContent = '🌿';
+                    document.getElementById('tomorrow-name').innerHTML =
+                        '<span class="tomorrow-name" style="cursor:default">Nothing planned</span>';
+                }
+            })
+            .catch(() => {
+                document.getElementById('today-name').innerHTML =
+                    '<span class="loading">Could not load meals</span>';
+            });
+    </script>
+</body>
+</html>

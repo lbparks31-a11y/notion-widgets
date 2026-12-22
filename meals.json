@@ -1,0 +1,40 @@
+{
+  "week": "2026-12-21",
+  "meals": {
+    "Monday": {
+      "name": "Crispy Chicken Katsu Bowls",
+      "emoji": "🍱",
+      "url": "https://app.notion.com/p/774154c0da44837aa57c8108a44c89af"
+    },
+    "Tuesday": {
+      "name": "Creamy Tomato Pasta",
+      "emoji": "🍝",
+      "url": "https://app.notion.com/p/611154c0da4483d9a0e68190c9aeba81"
+    },
+    "Wednesday": {
+      "name": "Lavash Pizza",
+      "emoji": "🍕",
+      "url": "https://app.notion.com/p/31c154c0da4480f1ac8ccadcd2c2c03b"
+    },
+    "Thursday": {
+      "name": "Honey Garlic Salmon Bowls",
+      "emoji": "🍣",
+      "url": "https://app.notion.com/p/ad2154c0da4482f8996b8156a2caccea"
+    },
+    "Friday": {
+      "name": "Bruschetta",
+      "emoji": "🥖",
+      "url": "https://app.notion.com/p/f35154c0da4482e9be6f01bdee2ab281"
+    },
+    "Saturday": {
+      "name": "Crispy Salmon",
+      "emoji": "🐟",
+      "url": "https://app.notion.com/p/413154c0da4481159bcedbfd15c46ede"
+    },
+    "Sunday": {
+      "name": "Cheeseburger Soup",
+      "emoji": "🧀",
+      "url": "https://app.notion.com/p/31c154c0da448030b620e8f6f27a1148"
+    }
+  }
+}
