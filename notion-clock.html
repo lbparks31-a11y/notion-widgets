@@ -24,54 +24,54 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 10px;
-            padding: 20px 14px;
+            gap: 14px;
+            padding: 24px 16px;
         }
 
         .date-line {
-            font-size: 9px;
+            font-size: 10px;
             font-weight: 700;
             color: #7a9870;
-            letter-spacing: 1.4px;
+            letter-spacing: 1.5px;
             text-transform: uppercase;
         }
 
         .clock {
             display: flex;
             align-items: center;
-            gap: 4px;
+            gap: 5px;
         }
 
-        .unit { display: flex; gap: 3px; }
+        .unit { display: flex; gap: 4px; }
 
         .digit-wrap {
             position: relative;
-            width: 44px;
-            height: 58px;
+            width: 52px;
+            height: 68px;
             perspective: 200px;
         }
 
         .top, .bottom {
             position: absolute;
             width: 100%;
-            height: 29px;
+            height: 34px;
             overflow: hidden;
             background: #c0d4b4;
         }
 
-        .top { top: 0; border-radius: 7px 7px 0 0; }
+        .top { top: 0; border-radius: 8px 8px 0 0; }
 
         .bottom {
             bottom: 0;
-            border-radius: 0 0 7px 7px;
+            border-radius: 0 0 8px 8px;
             border-top: 1.5px solid rgba(58,88,44,0.12);
         }
 
         .top span {
             display: block;
-            height: 58px;
-            line-height: 58px;
-            font-size: 40px;
+            height: 68px;
+            line-height: 68px;
+            font-size: 48px;
             font-weight: 700;
             color: #3a5828;
             text-align: center;
@@ -80,33 +80,33 @@
 
         .bottom span {
             display: block;
-            height: 58px;
-            line-height: 58px;
-            font-size: 40px;
+            height: 68px;
+            line-height: 68px;
+            font-size: 48px;
             font-weight: 700;
             color: #3a5828;
             text-align: center;
             letter-spacing: -1px;
             position: relative;
-            top: -29px;
+            top: -34px;
         }
 
         .flap {
             position: absolute;
             width: 100%;
-            height: 29px;
+            height: 34px;
             overflow: hidden;
             background: #c0d4b4;
             transform-origin: bottom center;
-            border-radius: 7px 7px 0 0;
+            border-radius: 8px 8px 0 0;
             display: none;
         }
 
         .flap span {
             display: block;
-            height: 58px;
-            line-height: 58px;
-            font-size: 40px;
+            height: 68px;
+            line-height: 68px;
+            font-size: 48px;
             font-weight: 700;
             color: #3a5828;
             text-align: center;
@@ -124,20 +124,20 @@
         }
 
         .colon {
-            font-size: 32px;
+            font-size: 40px;
             font-weight: 700;
             color: #7a9870;
-            line-height: 58px;
+            line-height: 68px;
             align-self: center;
         }
 
         .ampm {
-            font-size: 10px;
+            font-size: 11px;
             font-weight: 700;
             color: #7a9870;
             letter-spacing: 1px;
             align-self: flex-end;
-            padding-bottom: 6px;
+            padding-bottom: 8px;
         }
     </style>
 </head>
