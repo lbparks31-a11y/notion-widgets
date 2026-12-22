@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>lofi vibes ☕</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #07090f;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Courier New', monospace;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        /* ── ROOM GLOW ── */
+        .room-glow {
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 80% 50% at 50% 100%, rgba(160,90,25,0.13) 0%, transparent 70%),
+                radial-gradient(ellipse 40% 30% at 50% 100%, rgba(200,110,30,0.08) 0%, transparent 60%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* ── WINDOW ── */
+        .window-outer {
+            position: absolute;
+            top: 6%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(72vw, 1000px);
+            height: 68vh;
+            border-radius: 6px 6px 0 0;
+            box-shadow:
+                0 0 80px rgba(150,100,30,0.12),
+                0 0 200px rgba(100,60,10,0.08);
+        }
+
+        .window-glass {
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            overflow: hidden;
+            border: 14px solid #120d08;
+            outline: 3px solid #1e1408;
+        }
+
+        /* Night sky */
+        .sky {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg,
+                #060a16 0%,
+                #0a1020 40%,
+                #111828 70%,
+                #0e1008 100%);
+        }
+
+        /* Bokeh city glow */
+        .bokeh-layer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 55%;
+        }
+
+        canvas.rain-canvas {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+        }
+
+        canvas.city-canvas {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            pointer-events: none;
+        }
+
+        /* Glass subtle fog */
+        .glass-sheen {
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 60% 60% at 20% 90%, rgba(255,255,255,0.025) 0%, transparent 60%),
+                radial-gradient(ellipse 30% 30% at 80% 85%, rgba(255,255,255,0.015) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        /* Window frame cross */
+        .frame-h {
+            position: absolute;
+            top: 50%;
+            left: 0; right: 0;
+            height: 16px;
+            margin-top: -8px;
+            background: #120d08;
+            border-top: 2px solid #1e1408;
+            border-bottom: 2px solid #1e1408;
+        }
+        .frame-v {
+            position: absolute;
+            left: 50%;
+            top: 0; bottom: 0;
+            width: 16px;
+            margin-left: -8px;
+            background: #120d08;
+            border-left: 2px solid #1e1408;
+            border-right: 2px solid #1e1408;
+        }
+
+        /* ── CURTAINS ── */
+        .curtain {
+            position: absolute;
+            top: 6%;
+            height: 72vh;
+            width: 10vw;
+            max-width: 100px;
+            background: linear-gradient(90deg, #1a100a, #130c06);
+            z-index: 2;
+        }
+        .curtain.left {
+            left: calc(50% - min(36vw, 500px) - 14px);
+            border-right: 2px solid rgba(196,140,70,0.08);
+        }
+        .curtain.right {
+            right: calc(50% - min(36vw, 500px) - 14px);
+            border-left: 2px solid rgba(196,140,70,0.08);
+        }
+
+        /* ── DESK / SILL ── */
+        .sill {
+            position: absolute;
+            bottom: calc(32vh - 6px);
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(min(72vw, 1000px) + 28px);
+            height: 10px;
+            background: #1e1208;
+            border-radius: 2px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+            z-index: 3;
+        }
+
+        .desk {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 32vh;
+            background: linear-gradient(180deg, #110b06 0%, #0a0704 100%);
+            z-index: 3;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding-top: 18px;
+            gap: 32px;
+        }
+
+        /* ── CLOCK ── */
+        .clock {
+            position: fixed;
+            top: 22px;
+            right: 28px;
+            font-size: 12px;
+            letter-spacing: 3px;
+            color: rgba(196,160,106,0.5);
+            z-index: 10;
+        }
+
+        /* ── PLAY CONTROL ── */
+        .play-wrap {
+            position: fixed;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            z-index: 10;
+            color: rgba(196,160,106,0.35);
+            font-size: 10px;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            transition: color 0.4s;
+        }
+        .play-wrap:hover { color: rgba(196,160,106,0.7); }
+
+        .play-ring {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 1.5px solid currentColor;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* ── STEAM ── */
+        @keyframes steamUp {
+            0%   { transform: translateY(0) scaleX(1); opacity: 0; }
+            15%  { opacity: 0.5; }
+            85%  { opacity: 0.15; }
+            100% { transform: translateY(-36px) scaleX(1.8); opacity: 0; }
+        }
+        .steam-line {
+            animation: steamUp 3s ease-out infinite;
+        }
+        .steam-line:nth-child(2) { animation-delay: 1s; }
+        .steam-line:nth-child(3) { animation-delay: 2s; }
+
+        /* ── PLANT ── */
+        @keyframes sway {
+            0%,100% { transform-origin: bottom center; transform: rotate(-0.8deg); }
+            50%      { transform-origin: bottom center; transform: rotate(0.8deg); }
+        }
+        .plant-svg { animation: sway 5s ease-in-out infinite; }
+
+        /* ── CANDLE ── */
+        @keyframes flameDance {
+            0%,100% { transform: scaleY(1) scaleX(1) translateX(0); }
+            20%     { transform: scaleY(1.08) scaleX(0.92) translateX(-1px); }
+            50%     { transform: scaleY(0.94) scaleX(1.06) translateX(1px); }
+            75%     { transform: scaleY(1.04) scaleX(0.96) translateX(-0.5px); }
+        }
+        @keyframes glowPulse {
+            0%,100% { opacity: 0.7; }
+            50%     { opacity: 1; }
+        }
+        .flame { animation: flameDance 1.4s ease-in-out infinite; transform-origin: bottom center; }
+        .candle-glow { animation: glowPulse 1.4s ease-in-out infinite; }
+    </style>
+</head>
+<body onclick="toggleAudio()">
+
+    <div class="room-glow"></div>
+
+    <!-- curtains -->
+    <div class="curtain left"></div>
+    <div class="curtain right"></div>
+
+    <!-- window -->
+    <div class="window-outer">
+        <div class="window-glass">
+            <div class="sky"></div>
+            <canvas class="city-canvas" id="cityCanvas"></canvas>
+            <canvas class="rain-canvas" id="rainCanvas"></canvas>
+            <div class="glass-sheen"></div>
+            <div class="frame-h"></div>
+            <div class="frame-v"></div>
+        </div>
+    </div>
+
+    <!-- window sill -->
+    <div class="sill"></div>
+
+    <!-- desk foreground -->
+    <div class="desk">
+
+        <!-- Books -->
+        <svg width="58" height="52" viewBox="0 0 58 52" fill="none">
+            <rect x="4" y="32" width="50" height="11" rx="1.5" fill="#1e120a"/>
+            <rect x="8" y="22" width="42" height="12" rx="1.5" fill="#180e08"/>
+            <rect x="13" y="13" width="32" height="11" rx="1.5" fill="#221408"/>
+            <line x1="4" y1="43" x2="54" y2="43" stroke="#2a1810" stroke-width="1"/>
+            <line x1="8" y1="34" x2="50" y2="34" stroke="#2a1810" stroke-width="1"/>
+            <line x1="13" y1="24" x2="45" y2="24" stroke="#2a1810" stroke-width="1"/>
+        </svg>
+
+        <!-- Coffee mug + steam -->
+        <svg width="56" height="68" viewBox="0 0 56 68" fill="none">
+            <!-- steam -->
+            <g opacity="0.6">
+                <path class="steam-line" d="M17 24 Q14 17 17 10" stroke="#c4a06a" stroke-width="1.5" stroke-linecap="round"/>
+                <path class="steam-line" d="M25 26 Q22 18 25 10" stroke="#c4a06a" stroke-width="1.5" stroke-linecap="round"/>
+                <path class="steam-line" d="M33 24 Q30 17 33 10" stroke="#c4a06a" stroke-width="1.5" stroke-linecap="round"/>
+            </g>
+            <!-- body -->
+            <rect x="7" y="27" width="34" height="30" rx="5" fill="#120d08" stroke="#2a1810" stroke-width="1.5"/>
+            <!-- handle -->
+            <path d="M41 33 Q52 33 52 42 Q52 51 41 51" stroke="#2a1810" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+            <!-- saucer -->
+            <ellipse cx="24" cy="58" rx="24" ry="4.5" fill="#120d08" stroke="#1e1208" stroke-width="1"/>
+            <ellipse cx="24" cy="57" rx="14" ry="2" fill="none" stroke="#2a1810" stroke-width="1"/>
+        </svg>
+
+        <!-- Plant -->
+        <svg class="plant-svg" width="44" height="80" viewBox="0 0 44 80" fill="none">
+            <!-- pot -->
+            <path d="M12 65 L8 76 Q8 78 10 78 L34 78 Q36 78 36 76 L32 65 Z" fill="#1a100a" stroke="#2a1810" stroke-width="1"/>
+            <ellipse cx="22" cy="65" rx="10" ry="3" fill="#221408"/>
+            <!-- stem -->
+            <line x1="22" y1="65" x2="22" y2="30" stroke="#1a3018" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- leaves -->
+            <path d="M22 50 Q8 44 6 32 Q14 36 22 50 Z" fill="#1c3016"/>
+            <path d="M22 50 Q36 44 38 32 Q30 36 22 50 Z" fill="#182a14"/>
+            <path d="M22 38 Q10 32 8 20 Q16 26 22 38 Z" fill="#1a3018"/>
+            <path d="M22 38 Q34 32 36 20 Q28 26 22 38 Z" fill="#162814"/>
+            <path d="M22 30 Q14 22 16 12 Q22 20 22 30 Z" fill="#1c3016"/>
+            <path d="M22 30 Q30 22 28 12 Q22 20 22 30 Z" fill="#182c14"/>
+        </svg>
+
+        <!-- Candle -->
+        <svg width="30" height="72" viewBox="0 0 30 72" fill="none">
+            <!-- glow -->
+            <ellipse class="candle-glow" cx="15" cy="22" rx="12" ry="8" fill="rgba(255,160,30,0.1)"/>
+            <!-- flame -->
+            <g class="flame">
+                <path d="M15 10 Q11 16 11 20 Q11 24 15 24 Q19 24 19 20 Q19 16 15 10 Z" fill="url(#fg)"/>
+                <ellipse cx="15" cy="22" rx="3" ry="2" fill="rgba(255,230,100,0.8)"/>
+            </g>
+            <defs>
+                <radialGradient id="fg" cx="50%" cy="80%" r="50%">
+                    <stop offset="0%" stop-color="#fffae0"/>
+                    <stop offset="40%" stop-color="#ffb030"/>
+                    <stop offset="100%" stop-color="rgba(220,60,10,0)"/>
+                </radialGradient>
+            </defs>
+            <!-- wax body -->
+            <rect x="11" y="24" width="8" height="38" rx="2" fill="#1e1208" stroke="#2a1810" stroke-width="1"/>
+            <!-- saucer -->
+            <ellipse cx="15" cy="63" rx="12" ry="3" fill="#1a1008" stroke="#2a1810" stroke-width="1"/>
+        </svg>
+
+    </div>
+
+    <!-- clock -->
+    <div class="clock" id="clock"></div>
+
+    <!-- play control -->
+    <div class="play-wrap" id="playWrap">
+        <div class="play-ring">
+            <svg id="playIcon" width="10" height="12" viewBox="0 0 10 12" fill="currentColor">
+                <polygon points="2,1 9,6 2,11"/>
+            </svg>
+        </div>
+        <span id="playLabel">click anywhere to play</span>
+    </div>
+
+    <script>
+        // ── CLOCK ──
+        function tick() {
+            const now = new Date();
+            const h = now.getHours().toString().padStart(2,'0');
+            const m = now.getMinutes().toString().padStart(2,'0');
+            document.getElementById('clock').textContent = h + ':' + m;
+        }
+        tick();
+        setInterval(tick, 1000);
+
+        // ── CITY CANVAS ──
+        const cityCanvas = document.getElementById('cityCanvas');
+        const cCtx = cityCanvas.getContext('2d');
+
+        function drawCity() {
+            const W = cityCanvas.offsetWidth;
+            const H = cityCanvas.offsetHeight;
+            cityCanvas.width = W;
+            cityCanvas.height = H;
+            cCtx.clearRect(0, 0, W, H);
+
+            const buildingH = H * 0.65;
+            let x = 0;
+
+            while (x < W) {
+                const bw = 28 + Math.random() * 55;
+                const bh = 40 + Math.random() * buildingH;
+                const by = H - bh;
+
+                cCtx.fillStyle = '#0a0d0a';
+                cCtx.fillRect(x, by, bw, bh);
+
+                // windows
+                const cols = Math.max(1, Math.floor(bw / 11));
+                const rows = Math.max(1, Math.floor(bh / 13));
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        if (Math.random() > 0.55) {
+                            const wx = x + 3 + c * 11;
+                            const wy = by + 5 + r * 13;
+                            const amber = Math.random() > 0.35;
+                            cCtx.fillStyle = amber
+                                ? `rgba(255,${170 + Math.random()*60|0},${60 + Math.random()*40|0},${0.4 + Math.random()*0.35})`
+                                : `rgba(${140+Math.random()*60|0},${180+Math.random()*40|0},255,${0.2 + Math.random()*0.2})`;
+                            cCtx.fillRect(wx, wy, 5, 7);
+                        }
+                    }
+                }
+
+                x += bw + 2;
+            }
+
+            // bokeh glow at base
+            const grad = cCtx.createLinearGradient(0, H * 0.5, 0, H);
+            grad.addColorStop(0, 'transparent');
+            grad.addColorStop(1, 'rgba(10,8,4,0.7)');
+            cCtx.fillStyle = grad;
+            cCtx.fillRect(0, 0, W, H);
+        }
+
+        // ── RAIN CANVAS ──
+        const rainCanvas = document.getElementById('rainCanvas');
+        const rCtx = rainCanvas.getContext('2d');
+        let drops = [];
+
+        function initRain() {
+            const W = rainCanvas.offsetWidth;
+            const H = rainCanvas.offsetHeight;
+            rainCanvas.width = W;
+            rainCanvas.height = H;
+            drops = [];
+            for (let i = 0; i < 180; i++) {
+                drops.push({
+                    x: Math.random() * W,
+                    y: Math.random() * H,
+                    len: 7 + Math.random() * 18,
+                    speed: 5 + Math.random() * 7,
+                    op: 0.08 + Math.random() * 0.22
+                });
+            }
+        }
+
+        function animateRain() {
+            const W = rainCanvas.width;
+            const H = rainCanvas.height;
+            rCtx.clearRect(0, 0, W, H);
+            drops.forEach(d => {
+                rCtx.beginPath();
+                rCtx.strokeStyle = `rgba(140,170,220,${d.op})`;
+                rCtx.lineWidth = 0.6;
+                rCtx.moveTo(d.x, d.y);
+                rCtx.lineTo(d.x - d.len * 0.14, d.y + d.len);
+                rCtx.stroke();
+                d.y += d.speed;
+                d.x -= d.speed * 0.14;
+                if (d.y > H) { d.y = -d.len; d.x = Math.random() * W; }
+            });
+            requestAnimationFrame(animateRain);
+        }
+
+        function setup() {
+            drawCity();
+            initRain();
+            animateRain();
+        }
+
+        setup();
+        window.addEventListener('resize', setup);
+
+        // ── AUDIO ──
+        let audioCtx = null, isPlaying = false;
+        let rainSrc = null, pianoTimer = null;
+        let masterGain = null;
+
+        function makeReverb(ctx, sec, decay) {
+            const len = ctx.sampleRate * sec;
+            const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+            for (let c = 0; c < 2; c++) {
+                const ch = buf.getChannelData(c);
+                for (let i = 0; i < len; i++) {
+                    ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+                }
+            }
+            const rv = ctx.createConvolver();
+            rv.buffer = buf;
+            return rv;
+        }
+
+        function makeNoise(ctx, seconds) {
+            const len = ctx.sampleRate * seconds;
+            const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+            return buf;
+        }
+
+        // Lo-fi jazz chords: Cmaj7 → Am7 → Fmaj7 → Em7 → Dm7 → G7
+        const PROGRESSION = [
+            [130.81, 164.81, 196.00, 246.94], // Cmaj7 (low octave)
+            [110.00, 130.81, 164.81, 196.00], // Am7
+            [87.31,  110.00, 130.81, 174.61], // Fmaj7
+            [82.41,  110.00, 130.81, 164.81], // Em7
+            [73.42,  92.50,  110.00, 138.59], // Dm7
+            [98.00,  123.47, 146.83, 196.00], // G7
+        ];
+
+        const BPM   = 68;
+        const BEAT  = 60 / BPM;
+        const BARS  = 2; // each chord lasts 2 bars (8 beats)
+
+        function startAudio() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = 0.55;
+            masterGain.connect(audioCtx.destination);
+
+            const reverb = makeReverb(audioCtx, 3, 2.5);
+            reverb.connect(masterGain);
+
+            // ── Rain ──
+            const noiseBuf = makeNoise(audioCtx, 4);
+            rainSrc = audioCtx.createBufferSource();
+            rainSrc.buffer = noiseBuf;
+            rainSrc.loop = true;
+
+            const bf1 = audioCtx.createBiquadFilter();
+            bf1.type = 'bandpass';
+            bf1.frequency.value = 1800;
+            bf1.Q.value = 0.4;
+
+            const bf2 = audioCtx.createBiquadFilter();
+            bf2.type = 'highpass';
+            bf2.frequency.value = 400;
+
+            const rainGain = audioCtx.createGain();
+            rainGain.gain.value = 0.18;
+
+            rainSrc.connect(bf1);
+            bf1.connect(bf2);
+            bf2.connect(rainGain);
+            rainGain.connect(masterGain);
+            rainSrc.start();
+
+            // ── Lo-fi piano ──
+            const pianoGain = audioCtx.createGain();
+            pianoGain.gain.value = 0.5;
+
+            const loPass = audioCtx.createBiquadFilter();
+            loPass.type = 'lowpass';
+            loPass.frequency.value = 2200;
+            loPass.Q.value = 0.7;
+
+            pianoGain.connect(loPass);
+            loPass.connect(reverb);
+
+            // vinyl crackle
+            const crackleGain = audioCtx.createGain();
+            crackleGain.gain.value = 0.04;
+            const crackleSrc = audioCtx.createBufferSource();
+            crackleSrc.buffer = makeNoise(audioCtx, 4);
+            crackleSrc.loop = true;
+
+            const crackleFilter = audioCtx.createBiquadFilter();
+            crackleFilter.type = 'highpass';
+            crackleFilter.frequency.value = 6000;
+
+            crackleSrc.connect(crackleFilter);
+            crackleFilter.connect(crackleGain);
+            crackleGain.connect(masterGain);
+            crackleSrc.start();
+
+            let chordIdx = 0;
+            let t = audioCtx.currentTime + 0.5;
+
+            function scheduleChord() {
+                if (!isPlaying) return;
+                const freqs = PROGRESSION[chordIdx];
+                const dur   = BARS * 4 * BEAT;
+
+                freqs.forEach((freq, i) => {
+                    const osc1 = audioCtx.createOscillator();
+                    const osc2 = audioCtx.createOscillator();
+                    const env  = audioCtx.createGain();
+
+                    osc1.type = 'triangle';
+                    osc2.type = 'sine';
+                    osc1.frequency.value = freq;
+                    osc2.frequency.value = freq * 1.0015;
+
+                    const noteT = t + i * 0.07;
+                    env.gain.setValueAtTime(0, noteT);
+                    env.gain.linearRampToValueAtTime(0.45, noteT + 0.09);
+                    env.gain.exponentialRampToValueAtTime(0.18, noteT + 0.6);
+                    env.gain.exponentialRampToValueAtTime(0.001, t + dur - 0.05);
+
+                    osc1.connect(env); osc2.connect(env);
+                    env.connect(pianoGain);
+
+                    osc1.start(noteT); osc1.stop(t + dur);
+                    osc2.start(noteT); osc2.stop(t + dur);
+                });
+
+                // occasional high melody note
+                if (Math.random() > 0.4) {
+                    const melodyFreq = freqs[2] * 2 * (Math.random() > 0.5 ? 1 : 1.125);
+                    const mOsc = audioCtx.createOscillator();
+                    const mEnv = audioCtx.createGain();
+                    mOsc.type = 'sine';
+                    mOsc.frequency.value = melodyFreq;
+                    const mT = t + (1 + Math.floor(Math.random() * 6)) * BEAT;
+                    mEnv.gain.setValueAtTime(0, mT);
+                    mEnv.gain.linearRampToValueAtTime(0.25, mT + 0.06);
+                    mEnv.gain.exponentialRampToValueAtTime(0.001, mT + BEAT * 1.5);
+                    mOsc.connect(mEnv);
+                    mEnv.connect(pianoGain);
+                    mOsc.start(mT);
+                    mOsc.stop(mT + BEAT * 2);
+                }
+
+                chordIdx = (chordIdx + 1) % PROGRESSION.length;
+                t += dur;
+
+                const wait = (t - audioCtx.currentTime - 0.4) * 1000;
+                pianoTimer = setTimeout(scheduleChord, Math.max(0, wait));
+            }
+
+            scheduleChord();
+        }
+
+        function stopAudio() {
+            if (pianoTimer) clearTimeout(pianoTimer);
+            if (rainSrc) { try { rainSrc.stop(); } catch(e) {} }
+            if (audioCtx) { audioCtx.close(); audioCtx = null; }
+            pianoTimer = null; rainSrc = null; masterGain = null;
+        }
+
+        function toggleAudio() {
+            if (isPlaying) {
+                isPlaying = false;
+                stopAudio();
+            } else {
+                isPlaying = true;
+                startAudio();
+            }
+            updateUI();
+        }
+
+        function updateUI() {
+            const icon  = document.getElementById('playIcon');
+            const label = document.getElementById('playLabel');
+            if (isPlaying) {
+                icon.innerHTML = '<rect x="1" y="1" width="3" height="10"/><rect x="6" y="1" width="3" height="10"/>';
+                label.textContent = 'playing — click to pause';
+            } else {
+                icon.innerHTML = '<polygon points="2,1 9,6 2,11"/>';
+                label.textContent = 'click anywhere to play';
+            }
+        }
+    </script>
+</body>
+</html>
