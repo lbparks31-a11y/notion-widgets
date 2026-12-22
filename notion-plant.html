@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plant</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: transparent;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+        }
+
+        .card {
+            flex: 1;
+            background: #d4e0c8;
+            border-radius: 20px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 14px 18px 16px;
+        }
+
+        .section-label {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px; font-weight: 700;
+            letter-spacing: 2.5px; text-transform: uppercase;
+            color: #4a6838;
+            margin: 0 -18px; padding: 0 18px 10px;
+            border-bottom: 1px solid rgba(58,88,44,0.22);
+            flex-shrink: 0;
+        }
+
+        .plant-wrap {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .plant-svg { overflow: visible; }
+
+        @keyframes sway {
+            0%, 100% { transform: rotate(0deg); transform-origin: 50% 100%; }
+            25% { transform: rotate(1.2deg); transform-origin: 50% 100%; }
+            75% { transform: rotate(-1.2deg); transform-origin: 50% 100%; }
+        }
+
+        @keyframes sway2 {
+            0%, 100% { transform: rotate(0deg); transform-origin: 50% 100%; }
+            25% { transform: rotate(-1deg); transform-origin: 50% 100%; }
+            75% { transform: rotate(1deg); transform-origin: 50% 100%; }
+        }
+
+        .leaf-sway  { animation: sway  5s ease-in-out infinite; }
+        .leaf-sway2 { animation: sway2 5.6s ease-in-out infinite; }
+
+        @keyframes petalPulse {
+            0%, 100% { opacity: 0.9; }
+            50% { opacity: 0.75; }
+        }
+        .petal { animation: petalPulse 4s ease-in-out infinite; }
+
+        .plant-info {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .plant-stage {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 11px; font-weight: 700;
+            letter-spacing: 1.5px; text-transform: uppercase;
+            color: #4a6838;
+        }
+
+        .plant-streak {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 9px; color: #7a9870;
+            letter-spacing: 0.5px;
+        }
+
+        .start-msg {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 10px; color: #7a9870;
+            letter-spacing: 0.5px; text-align: center;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="section-label">Garden</div>
+        <div class="plant-wrap">
+            <svg class="plant-svg" id="plantSvg" viewBox="0 0 100 130" width="120" height="156"></svg>
+            <div class="plant-info" id="plantInfo"></div>
+        </div>
+    </div>
+
+    <script>
+        const LS_KEY = 'lb-habits';
+        const HABITS = ['walk', 'water', 'ww'];
+
+        function ds(d) {
+            return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+        }
+
+        function getData() {
+            try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch { return {}; }
+        }
+
+        function getBestStreak(data) {
+            const today = ds(new Date());
+            let best = 0;
+
+            HABITS.forEach(id => {
+                let n = 0, d = new Date();
+                if (data[today]?.[id]) { n = 1; d.setDate(d.getDate() - 1); }
+                else d.setDate(d.getDate() - 1);
+                for (let i = 0; i < 365; i++) {
+                    const s = ds(d);
+                    if (data[s]?.[id]) { n++; d.setDate(d.getDate() - 1); }
+                    else break;
+                }
+                if (n > best) best = n;
+            });
+
+            return best;
+        }
+
+        // ── SVG plant stages ──────────────────────────────
+
+        // Shared pot (same in all stages)
+        const POT = `
+            <!-- Pot body -->
+            <path d="M 29,100 L 22,122 L 78,122 L 71,100 Z" fill="#c4a06a" opacity="0.55"/>
+            <!-- Pot rim -->
+            <rect x="24" y="96" width="52" height="8" rx="4" fill="#c4a06a" opacity="0.65"/>
+            <!-- Soil -->
+            <ellipse cx="50" cy="97" rx="23" ry="5" fill="#8b6030" opacity="0.38"/>
+        `;
+
+        function stage0() {
+            // Just pot, seed bumps
+            return POT + `
+                <!-- Tiny seed humps in soil -->
+                <ellipse cx="44" cy="94" rx="3" ry="2" fill="#7a9870" opacity="0.5"/>
+                <ellipse cx="52" cy="93" rx="2.5" ry="1.8" fill="#7a9870" opacity="0.4"/>
+                <ellipse cx="58" cy="94" rx="2" ry="1.5" fill="#7a9870" opacity="0.35"/>
+            `;
+        }
+
+        function stage1() {
+            // Small sprout — 1 to 3 days
+            return POT + `
+                <g class="leaf-sway">
+                    <!-- Stem -->
+                    <line x1="50" y1="96" x2="50" y2="68" stroke="#5a7848" stroke-width="3" stroke-linecap="round"/>
+                    <!-- Left leaf -->
+                    <path d="M 50,80 Q 36,72 40,60 Q 50,70 50,80 Z" fill="#7a9870"/>
+                    <!-- Right leaf -->
+                    <path d="M 50,80 Q 64,72 60,60 Q 50,70 50,80 Z" fill="#7a9870"/>
+                    <!-- Tip -->
+                    <ellipse cx="50" cy="66" rx="4" ry="5" fill="#7a9870" opacity="0.85"/>
+                </g>
+            `;
+        }
+
+        function stage2() {
+            // Young plant — 4 to 7 days
+            return POT + `
+                <g class="leaf-sway">
+                    <!-- Main stem -->
+                    <path d="M 50,96 Q 48,70 50,48" stroke="#4a6838" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+                    <!-- Lower leaves -->
+                    <path d="M 50,82 Q 32,72 36,56 Q 50,66 50,82 Z" fill="#7a9870"/>
+                    <path d="M 50,82 Q 68,72 64,56 Q 50,66 50,82 Z" fill="#7a9870"/>
+                    <!-- Mid leaves -->
+                    <path d="M 50,64 Q 36,54 40,42 Q 50,54 50,64 Z" fill="#5a8858" opacity="0.9"/>
+                    <path d="M 50,64 Q 64,54 60,42 Q 50,54 50,64 Z" fill="#5a8858" opacity="0.9"/>
+                    <!-- Top bud -->
+                    <ellipse cx="50" cy="46" rx="5" ry="6" fill="#5a8858"/>
+                </g>
+            `;
+        }
+
+        function stage3() {
+            // Full plant — 8 to 14 days
+            return POT + `
+                <g class="leaf-sway">
+                    <!-- Main stem -->
+                    <path d="M 50,96 Q 46,65 50,32" stroke="#3a5828" stroke-width="4" stroke-linecap="round" fill="none"/>
+                    <!-- Side branch left -->
+                    <path d="M 48,72 Q 34,64 32,52" stroke="#4a6838" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                    <!-- Side branch right -->
+                    <path d="M 52,65 Q 66,57 68,46" stroke="#4a6838" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                </g>
+                <g class="leaf-sway2">
+                    <!-- Bottom leaves -->
+                    <path d="M 50,84 Q 30,74 34,58 Q 50,68 50,84 Z" fill="#7a9870"/>
+                    <path d="M 50,84 Q 70,74 66,58 Q 50,68 50,84 Z" fill="#7a9870"/>
+                    <!-- Left branch leaves -->
+                    <path d="M 36,58 Q 22,50 26,38 Q 38,48 36,58 Z" fill="#5a8858"/>
+                    <path d="M 36,58 Q 44,46 38,36 Q 32,46 36,58 Z" fill="#5a8858"/>
+                    <!-- Right branch leaves -->
+                    <path d="M 64,52 Q 76,42 72,30 Q 60,42 64,52 Z" fill="#5a8858"/>
+                    <path d="M 64,52 Q 56,40 62,30 Q 68,42 64,52 Z" fill="#5a8858"/>
+                    <!-- Top leaves -->
+                    <path d="M 50,42 Q 34,32 38,20 Q 50,32 50,42 Z" fill="#4a6838"/>
+                    <path d="M 50,42 Q 66,32 62,20 Q 50,32 50,42 Z" fill="#4a6838"/>
+                    <!-- Top bud -->
+                    <ellipse cx="50" cy="30" rx="6" ry="7" fill="#3a5828"/>
+                </g>
+            `;
+        }
+
+        function stage4() {
+            // Full bloom — 15+ days
+            return POT + `
+                <g class="leaf-sway">
+                    <!-- Main stem -->
+                    <path d="M 50,96 Q 46,60 50,22" stroke="#3a5828" stroke-width="4" stroke-linecap="round" fill="none"/>
+                    <!-- Left branch -->
+                    <path d="M 48,76 Q 30,65 26,50" stroke="#4a6838" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                    <!-- Right branch -->
+                    <path d="M 52,64 Q 70,54 72,40" stroke="#4a6838" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                    <!-- Left branch 2 -->
+                    <path d="M 48,52 Q 34,42 36,28" stroke="#4a6838" stroke-width="2" stroke-linecap="round" fill="none"/>
+                </g>
+                <g class="leaf-sway2">
+                    <!-- Base leaves -->
+                    <path d="M 50,86 Q 28,74 34,56 Q 50,70 50,86 Z" fill="#7a9870"/>
+                    <path d="M 50,86 Q 72,74 66,56 Q 50,70 50,86 Z" fill="#7a9870"/>
+                    <!-- Left branch leaves -->
+                    <path d="M 32,56 Q 16,46 22,32 Q 36,44 32,56 Z" fill="#5a8858"/>
+                    <path d="M 32,56 Q 42,42 36,30 Q 28,44 32,56 Z" fill="#5a8858"/>
+                    <!-- Right branch leaves -->
+                    <path d="M 68,46 Q 82,34 76,20 Q 62,34 68,46 Z" fill="#5a8858"/>
+                    <path d="M 68,46 Q 60,32 68,20 Q 74,34 68,46 Z" fill="#5a8858"/>
+                    <!-- Left branch 2 leaves -->
+                    <path d="M 40,34 Q 26,24 30,12 Q 42,24 40,34 Z" fill="#4a6838"/>
+                    <path d="M 40,34 Q 48,22 44,10 Q 38,22 40,34 Z" fill="#4a6838"/>
+                    <!-- Upper stem leaves -->
+                    <path d="M 50,42 Q 36,32 40,20 Q 50,32 50,42 Z" fill="#4a6838"/>
+                    <path d="M 50,42 Q 64,32 60,20 Q 50,32 50,42 Z" fill="#4a6838"/>
+                </g>
+                <!-- Flower petals -->
+                <g class="petal">
+                    <ellipse cx="50" cy="12" rx="6" ry="10" fill="#c97e84" opacity="0.85"/>
+                    <ellipse cx="50" cy="12" rx="10" ry="6" fill="#c97e84" opacity="0.85"/>
+                    <ellipse cx="43" cy="8"  rx="5" ry="8"  fill="#c97e84" opacity="0.75" transform="rotate(-40 43 8)"/>
+                    <ellipse cx="57" cy="8"  rx="5" ry="8"  fill="#c97e84" opacity="0.75" transform="rotate(40 57 8)"/>
+                    <ellipse cx="43" cy="16" rx="5" ry="8"  fill="#c97e84" opacity="0.75" transform="rotate(40 43 16)"/>
+                    <ellipse cx="57" cy="16" rx="5" ry="8"  fill="#c97e84" opacity="0.75" transform="rotate(-40 57 16)"/>
+                    <!-- Center -->
+                    <circle cx="50" cy="12" r="5" fill="#f0c060"/>
+                    <circle cx="50" cy="12" r="2.5" fill="#e8a040"/>
+                </g>
+            `;
+        }
+
+        function render() {
+            const data   = getData();
+            const streak = getBestStreak(data);
+
+            let svgContent, stageName, stageMsg;
+
+            if (streak === 0) {
+                svgContent = stage0();
+                stageName  = 'Dormant';
+                stageMsg   = 'Complete a habit to wake your plant';
+            } else if (streak <= 3) {
+                svgContent = stage1();
+                stageName  = 'Sprouting';
+                stageMsg   = `${streak} day streak · keep going!`;
+            } else if (streak <= 7) {
+                svgContent = stage2();
+                stageName  = 'Growing';
+                stageMsg   = `${streak} day streak · looking good`;
+            } else if (streak <= 14) {
+                svgContent = stage3();
+                stageName  = 'Thriving';
+                stageMsg   = `${streak} day streak · almost blooming`;
+            } else {
+                svgContent = stage4();
+                stageName  = 'In Bloom';
+                stageMsg   = `${streak} day streak · beautiful!`;
+            }
+
+            document.getElementById('plantSvg').innerHTML = svgContent;
+            document.getElementById('plantInfo').innerHTML = `
+                <div class="plant-stage">${stageName}</div>
+                <div class="plant-streak">${stageMsg}</div>
+            `;
+        }
+
+        render();
+        // Refresh daily
+        setInterval(render, 3600000);
+    </script>
+</body>
+</html>

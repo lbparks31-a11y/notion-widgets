@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scratchpad</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: transparent;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+        }
+
+        .card {
+            flex: 1;
+            background: #f5ede0;
+            border-radius: 20px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 14px 18px 14px;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(107,76,42,0.22);
+            flex-shrink: 0;
+        }
+
+        .section-label {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px; font-weight: 700;
+            letter-spacing: 2.5px; text-transform: uppercase;
+            color: #8b6030;
+        }
+
+        .clear-btn {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 9px; font-weight: 700;
+            letter-spacing: 1px; text-transform: uppercase;
+            color: #c4a06a; background: none; border: none;
+            cursor: pointer; padding: 2px 0;
+            transition: color 0.15s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .clear-btn:hover { color: #8b6030; }
+
+        .pad {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            resize: none;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-size: clamp(13px, 2.5vw, 15px);
+            line-height: 1.65;
+            color: #5a3e22;
+            caret-color: #c4a06a;
+            padding-top: 12px;
+        }
+
+        .pad::placeholder {
+            color: rgba(196,160,106,0.5);
+            font-style: italic;
+        }
+
+        .footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-top: 6px;
+            flex-shrink: 0;
+        }
+
+        .saved-label {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 8px;
+            color: rgba(196,160,106,0.6);
+            letter-spacing: 0.5px;
+            transition: opacity 0.3s;
+            opacity: 0;
+        }
+        .saved-label.show { opacity: 1; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="header">
+            <div class="section-label">Scratchpad</div>
+            <button class="clear-btn" onclick="clearPad()">Clear ×</button>
+        </div>
+        <textarea
+            class="pad"
+            id="pad"
+            placeholder="dump your thoughts here…"
+            oninput="onInput()"
+            spellcheck="true"
+        ></textarea>
+        <div class="footer">
+            <div class="saved-label" id="savedLabel">saved</div>
+        </div>
+    </div>
+
+    <script>
+        const LS_KEY = 'lb-scratchpad';
+        let saveTimer = null;
+
+        // Load saved content
+        const pad = document.getElementById('pad');
+        pad.value = localStorage.getItem(LS_KEY) || '';
+
+        // Auto-focus on load (optional — remove if it causes issues in Notion)
+        // pad.focus();
+
+        function onInput() {
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(save, 500);
+        }
+
+        function save() {
+            localStorage.setItem(LS_KEY, pad.value);
+            const lbl = document.getElementById('savedLabel');
+            lbl.classList.add('show');
+            setTimeout(() => lbl.classList.remove('show'), 1500);
+        }
+
+        function clearPad() {
+            if (!pad.value.trim()) return;
+            if (confirm('Clear scratchpad?')) {
+                pad.value = '';
+                localStorage.removeItem(LS_KEY);
+            }
+        }
+
+        // Handle Tab key for indentation
+        pad.addEventListener('keydown', e => {
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = pad.selectionStart, end = pad.selectionEnd;
+                pad.value = pad.value.slice(0, start) + '    ' + pad.value.slice(end);
+                pad.selectionStart = pad.selectionEnd = start + 4;
+            }
+        });
+    </script>
+</body>
+</html>
