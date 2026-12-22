@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mom's Week</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: transparent;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+        }
+
+        .card {
+            flex: 1;
+            background: #f0d9d9;
+            border-radius: 20px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 14px 18px 14px;
+            min-height: 0;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(139,60,60,0.22);
+            flex-shrink: 0;
+        }
+
+        .section-label {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px; font-weight: 700;
+            letter-spacing: 2.5px; text-transform: uppercase;
+            color: #8b3c3c;
+        }
+
+        .week-nav {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-btn {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 16px; font-weight: 700;
+            color: #c47070; background: none; border: none;
+            cursor: pointer; padding: 0 4px;
+            transition: color 0.15s;
+            -webkit-tap-highlight-color: transparent;
+            line-height: 1;
+        }
+        .nav-btn:hover { color: #8b3c3c; }
+
+        .week-label {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 9px; color: #c47070;
+            letter-spacing: 0.3px; white-space: nowrap;
+        }
+
+        .grid-wrap {
+            flex: 1;
+            min-height: 0;
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding-top: 10px;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+        .grid-wrap::-webkit-scrollbar { display: none; }
+
+        .day-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(72px, 1fr));
+            gap: 5px;
+            height: 100%;
+        }
+
+        .day-col {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        .day-header {
+            padding: 5px 5px 4px;
+            text-align: center;
+            border-radius: 8px;
+            flex-shrink: 0;
+            transition: background 0.15s;
+        }
+
+        .day-col.is-today .day-header {
+            background: rgba(139,60,60,0.1);
+        }
+
+        .day-name {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 8px; font-weight: 700;
+            letter-spacing: 1px; text-transform: uppercase;
+            color: #c47070;
+            display: block;
+        }
+
+        .day-num {
+            font-size: clamp(14px, 2.5vw, 18px);
+            font-weight: 700;
+            color: #8b3c3c;
+            display: block;
+            line-height: 1.2;
+        }
+
+        .day-col.is-today .day-name { color: #8b3c3c; }
+        .day-col.is-today .day-num  { color: #6b2a2a; }
+
+        .events-list {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            flex: 1;
+            overflow-y: auto;
+            scrollbar-width: none;
+        }
+        .events-list::-webkit-scrollbar { display: none; }
+
+        .event-card {
+            background: rgba(196,112,112,0.18);
+            border-radius: 7px;
+            padding: 5px 7px;
+        }
+
+        .event-name {
+            font-size: clamp(9px, 1.8vw, 11px);
+            font-weight: 600;
+            color: #6b2a2a;
+            line-height: 1.35;
+            word-break: break-word;
+        }
+
+        .event-meta {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 8px;
+            color: #c47070;
+            margin-top: 2px;
+            line-height: 1.4;
+        }
+
+        .state-msg {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 10px; color: #c47070;
+            text-align: center;
+            padding-top: 24px;
+            line-height: 1.7;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="header">
+            <div class="section-label">Mom's Week</div>
+            <div class="week-nav">
+                <button class="nav-btn" onclick="shiftWeek(-1)">‹</button>
+                <div class="week-label" id="weekLabel"></div>
+                <button class="nav-btn" onclick="shiftWeek(1)">›</button>
+            </div>
+        </div>
+        <div class="grid-wrap" id="gridWrap">
+            <div class="state-msg">Loading…</div>
+        </div>
+    </div>
+
+    <script>
+        // ── Set this after deploying the Apps Script ──────────────
+        const SCRIPT_URL = 'PASTE_YOUR_APPS_SCRIPT_URL_HERE';
+        // ──────────────────────────────────────────────────────────
+
+        const DAYS   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+        const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+        let weekOffset   = 0;
+        let appointments = [];
+
+        function ds(d) {
+            return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+        }
+
+        function getMondayOfWeek(offset) {
+            const now  = new Date();
+            const day  = now.getDay(); // 0=Sun
+            const diff = day === 0 ? -6 : 1 - day;
+            const mon  = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diff + offset * 7);
+            return mon;
+        }
+
+        function parseDate(str) {
+            if (!str) return null;
+            str = str.toString().trim();
+            let m = str.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
+            if (m) {
+                const yr = m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : new Date().getFullYear();
+                return new Date(yr, +m[1]-1, +m[2]);
+            }
+            m = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+            if (m) return new Date(+m[1], +m[2]-1, +m[3]);
+            const d = new Date(str);
+            return isNaN(d) ? null : d;
+        }
+
+        function getField(row, ...names) {
+            for (const n of names) {
+                const key = Object.keys(row).find(k => k.trim().toLowerCase() === n.toLowerCase());
+                if (key && row[key] !== '' && row[key] !== null) return row[key].toString().trim();
+            }
+            return '';
+        }
+
+        function normalizeAppt(row) {
+            return {
+                date:        getField(row, 'date', 'appointment date', 'appt date', 'day', 'when'),
+                time:        getField(row, 'time', 'appointment time', 'appt time', 'start time', 'at'),
+                appointment: getField(row, 'appointment', 'appt', 'event', 'description', 'doctor', 'title', 'name', 'what'),
+                who:         getField(row, 'who', 'with', 'caregiver', 'driver', 'attending', 'person', 'lauren or meg', 'lb or meg')
+            };
+        }
+
+        function render() {
+            const monday = getMondayOfWeek(weekOffset);
+            const days   = Array.from({length: 7}, (_, i) => {
+                return new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+            });
+
+            const start = days[0], end = days[6];
+            const rangeStr = start.getMonth() === end.getMonth()
+                ? `${MONTHS[start.getMonth()]} ${start.getDate()}–${end.getDate()}`
+                : `${MONTHS[start.getMonth()]} ${start.getDate()} – ${MONTHS[end.getMonth()]} ${end.getDate()}`;
+            document.getElementById('weekLabel').textContent = rangeStr;
+
+            const gridWrap = document.getElementById('gridWrap');
+
+            if (SCRIPT_URL === 'PASTE_YOUR_APPS_SCRIPT_URL_HERE') {
+                gridWrap.innerHTML = '<div class="state-msg">Apps Script not configured yet.<br>Tell Claude to finish setup!</div>';
+                return;
+            }
+
+            const today = ds(new Date());
+            const grid  = document.createElement('div');
+            grid.className = 'day-grid';
+
+            days.forEach(day => {
+                const dateStr = ds(day);
+                const col     = document.createElement('div');
+                col.className = 'day-col' + (dateStr === today ? ' is-today' : '');
+
+                col.innerHTML = `
+                    <div class="day-header">
+                        <span class="day-name">${DAYS[day.getDay()]}</span>
+                        <span class="day-num">${day.getDate()}</span>
+                    </div>
+                `;
+
+                const events = document.createElement('div');
+                events.className = 'events-list';
+
+                appointments
+                    .map(normalizeAppt)
+                    .filter(a => {
+                        const d = parseDate(a.date);
+                        return d && ds(d) === dateStr;
+                    })
+                    .forEach(a => {
+                        const card = document.createElement('div');
+                        card.className = 'event-card';
+                        const meta = [a.time, a.who].filter(Boolean).join(' · ');
+                        card.innerHTML = `
+                            <div class="event-name">${a.appointment || '(appointment)'}</div>
+                            ${meta ? `<div class="event-meta">${meta}</div>` : ''}
+                        `;
+                        events.appendChild(card);
+                    });
+
+                col.appendChild(events);
+                grid.appendChild(col);
+            });
+
+            gridWrap.innerHTML = '';
+            gridWrap.appendChild(grid);
+
+            // Scroll today into view on mobile
+            const todayCol = grid.querySelector('.is-today');
+            if (todayCol) {
+                requestAnimationFrame(() => {
+                    todayCol.scrollIntoView({behavior: 'smooth', block: 'nearest', inline: 'center'});
+                });
+            }
+        }
+
+        function shiftWeek(dir) {
+            weekOffset += dir;
+            render();
+        }
+
+        async function fetchData() {
+            if (SCRIPT_URL === 'PASTE_YOUR_APPS_SCRIPT_URL_HERE') {
+                render();
+                return;
+            }
+            try {
+                const r = await fetch(SCRIPT_URL, {redirect: 'follow'});
+                const data = await r.json();
+                if (Array.isArray(data)) appointments = data;
+            } catch(e) {
+                console.warn('Could not load appointments:', e);
+            }
+            render();
+        }
+
+        fetchData();
+        setInterval(fetchData, 1800000); // refresh every 30 min
+    </script>
+</body>
+</html>
