@@ -134,7 +134,6 @@
         .events-list::-webkit-scrollbar { display: none; }
 
         .event-card {
-            background: rgba(196,112,112,0.18);
             border-radius: 7px;
             padding: 5px 7px;
         }
@@ -142,17 +141,25 @@
         .event-name {
             font-size: clamp(9px, 1.8vw, 11px);
             font-weight: 600;
-            color: #6b2a2a;
             line-height: 1.35;
             word-break: break-word;
+        }
+
+        .event-time {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 9px;
+            font-weight: 700;
+            margin-top: 3px;
+            display: block;
+            letter-spacing: 0.2px;
         }
 
         .event-meta {
             font-family: 'Courier New', Courier, monospace;
             font-size: 8px;
-            color: #c47070;
-            margin-top: 2px;
+            margin-top: 1px;
             line-height: 1.4;
+            opacity: 0.75;
         }
 
         .state-msg {
@@ -214,20 +221,48 @@
             return isNaN(d) ? null : d;
         }
 
+        // Color palette per appointment category
+        const APPT_STYLES = {
+            portdraw:    { bg: 'rgba(60,160,140,0.22)',  text: '#1a5a4a' },
+            tatineni:    { bg: 'rgba(140,100,180,0.25)', text: '#4a1a7a' },
+            treatment:   { bg: 'rgba(190,145,50,0.26)',  text: '#6a4000' },
+            disconnect:  { bg: 'rgba(60,130,190,0.24)',  text: '#1a3a6a' },
+            palliative:  { bg: 'rgba(80,160,100,0.24)',  text: '#1a5228' },
+            default:     { bg: 'rgba(196,112,112,0.18)', text: '#6b2a2a' }
+        };
+
+        function getApptStyle(apptType) {
+            const t = apptType.toLowerCase();
+            if (t.includes('port draw') || t.includes('port draw (lab)'))
+                return APPT_STYLES.portdraw;
+            if (t.includes('tatineni') || t.includes('tatenini'))
+                return APPT_STYLES.tatineni;
+            if (t.includes('treatment') || t.includes('chemo') || t.includes('injection'))
+                return APPT_STYLES.treatment;
+            if (t.includes('disconnect') || t.includes('disconect'))
+                return APPT_STYLES.disconnect;
+            if (t.includes('palliative') || t.includes('flemig') || t.includes('flemming'))
+                return APPT_STYLES.palliative;
+            return APPT_STYLES.default;
+        }
+
         function normalizeAppt(row) {
-            const time = (row['Time'] || '').toString().trim();
-            const isBlankTime = !time || time === '12/30/1899' || time.startsWith('12/30/1899');
+            const timeRaw = (row['Time'] || '').toString().trim();
+            const isBlankTime = !timeRaw || timeRaw.startsWith('12/30/1899');
+            const time   = isBlankTime ? '' : timeRaw;
             const doctor = (row['Doctor'] || '').trim();
             const type   = (row['Type'] || '').trim();
+            const appt   = (row['Facility/Appointment Type'] || '').trim();
             const meta   = [
-                isBlankTime ? '' : time,
                 (doctor && doctor !== 'N/A') ? doctor : '',
                 (type && type !== 'N/A') ? type : ''
             ].filter(Boolean).join(' · ');
             return {
-                date:        (row['Date'] || '').trim(),
-                appointment: (row['Facility/Appointment Type'] || '').trim(),
-                meta
+                date:  (row['Date'] || '').trim(),
+                appointment: appt,
+                time,
+                meta,
+                style: getApptStyle(appt)
             };
         }
 
@@ -275,9 +310,11 @@
                     .forEach(a => {
                         const card = document.createElement('div');
                         card.className = 'event-card';
+                        card.style.background = a.style.bg;
                         card.innerHTML = `
-                            <div class="event-name">${a.appointment}</div>
-                            ${a.meta ? `<div class="event-meta">${a.meta}</div>` : ''}
+                            <div class="event-name" style="color:${a.style.text}">${a.appointment}</div>
+                            ${a.time ? `<span class="event-time" style="color:${a.style.text}">${a.time}</span>` : ''}
+                            ${a.meta ? `<div class="event-meta" style="color:${a.style.text}">${a.meta}</div>` : ''}
                         `;
                         events.appendChild(card);
                     });
