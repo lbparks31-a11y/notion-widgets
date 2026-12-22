@@ -8,7 +8,7 @@
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { background: #f0e8d8; height: 100vh; overflow: hidden; cursor: pointer; user-select: none; }
         canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
-        #grain  { opacity: .04; pointer-events: none; z-index: 20; mix-blend-mode: multiply; }
+        #grain  { opacity: .03; pointer-events: none; z-index: 20; mix-blend-mode: overlay; }
 
         .hud {
             position: fixed; z-index: 30; pointer-events: none;
@@ -56,7 +56,7 @@ const sc=document.getElementById('scene'), ctx=sc.getContext('2d');
 let W,H;
 
 // scene data
-let motes=[], bokeh=[], leaves=[];
+let motes=[], bokeh=[], leaves=[], treeline=[];
 
 function generate() {
     W=sc.width=window.innerWidth;
@@ -83,6 +83,16 @@ function generate() {
         green: Math.random()>.45,
         phase:Math.random()*Math.PI*2
     });
+
+    // treeline points (pre-generate so they don't flicker every frame)
+    treeline=[];
+    let tx2=0;
+    while(tx2<W){
+        const tw=18+Math.random()*35;
+        const th=20+Math.random()*(H*.65*.28);
+        treeline.push({ tx: tx2, tw, th });
+        tx2+=tw;
+    }
 
     // drifting leaves outside
     leaves=[];
@@ -129,10 +139,10 @@ function draw() {
 
     // sky — warm afternoon
     const sg=ctx.createLinearGradient(0,wy,0,sky);
-    sg.addColorStop(0,'#c8dae8');
-    sg.addColorStop(.35,'#dce8d8');
-    sg.addColorStop(.7,'#e8ead0');
-    sg.addColorStop(1,'#d8c8a0');
+    sg.addColorStop(0,'#d8eaf4');
+    sg.addColorStop(.35,'#e8f0e0');
+    sg.addColorStop(.7,'#f0f0d8');
+    sg.addColorStop(1,'#e8d8b0');
     ctx.fillStyle=sg; ctx.fillRect(wx,wy,ww,wh);
 
     // garden foliage base gradient
@@ -171,18 +181,16 @@ function draw() {
         ctx.restore();
     });
 
-    // treeline silhouette at bottom of window
-    ctx.fillStyle='rgba(72,96,56,.55)';
+    // treeline silhouette (pre-generated, stable)
+    ctx.fillStyle='rgba(90,118,70,.5)';
     ctx.beginPath();
-    ctx.moveTo(wx,sky);
-    let tx=wx;
-    while(tx<wx+ww){
-        const tw=18+Math.random()*35;
-        const th=20+Math.random()*(wh*.28);
-        ctx.quadraticCurveTo(tx+tw*.3,sky-th*1.1,tx+tw*.5,sky-th);
-        ctx.quadraticCurveTo(tx+tw*.7,sky-th*1.1,tx+tw,sky);
-        tx+=tw;
-    }
+    ctx.moveTo(wx, sky);
+    let tlx=wx;
+    treeline.forEach(seg=>{
+        ctx.quadraticCurveTo(tlx+seg.tw*.3, sky-seg.th*1.1, tlx+seg.tw*.5, sky-seg.th);
+        ctx.quadraticCurveTo(tlx+seg.tw*.7, sky-seg.th*1.1, tlx+seg.tw,    sky);
+        tlx+=seg.tw;
+    });
     ctx.lineTo(wx+ww,sky); ctx.closePath(); ctx.fill();
 
     // glass sheen
