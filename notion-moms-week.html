@@ -189,12 +189,14 @@
 
     <script>
         const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyCgrIw01BjQQgBHN3NlvPy2zMjj_05rcsu4AcQuAajWzqMxFII8ifFzBm6_7Zz7ZMm/exec';
+        const EVENTS_URL = 'https://lbparks31-a11y.github.io/notion-widgets/calendar_events.json';
 
         const DAYS   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
         const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
-        let weekOffset   = 0;
-        let appointments = [];
+        let weekOffset     = 0;
+        let appointments   = [];
+        let personalEvents = [];
 
         function ds(d) {
             return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
@@ -245,6 +247,17 @@
             if (t.includes('palliative') || t.includes('flemig') || t.includes('flemming'))
                 return APPT_STYLES.palliative;
             return APPT_STYLES.default;
+        }
+
+        // Calendar colors for personal events
+        const CAL_STYLES = {
+            'LB Events':     { bg: 'rgba(60,120,210,0.18)',  text: '#1a3a8a' },
+            'Travis Events': { bg: 'rgba(40,150,140,0.20)',  text: '#0a4a44' },
+            'Graham':        { bg: 'rgba(140,100,180,0.20)', text: '#4a2080' },
+            'Family':        { bg: 'rgba(80,150,100,0.20)',  text: '#1a5230' },
+        };
+        function getCalStyle(calName) {
+            return CAL_STYLES[calName] || { bg: 'rgba(100,120,180,0.16)', text: '#2a3a7a' };
         }
 
         // Holidays that delay Monday trash pickup to Tuesday (from local waste management schedule)
@@ -391,6 +404,22 @@
                         events.appendChild(card);
                     });
 
+                // Personal calendar events (from Libby)
+                personalEvents
+                    .filter(e => e.date === dateStr)
+                    .forEach(e => {
+                        const st = getCalStyle(e.calendar);
+                        const card = document.createElement('div');
+                        card.className = 'event-card';
+                        card.style.background = st.bg;
+                        card.innerHTML = `
+                            <div class="event-name" style="color:${st.text}">${e.title}</div>
+                            ${!e.all_day && e.time ? `<span class="event-time" style="color:${st.text}">${e.time}</span>` : ''}
+                            <div class="event-meta" style="color:${st.text}">${e.calendar}</div>
+                        `;
+                        events.appendChild(card);
+                    });
+
                 // Trash / Recycling pickup
                 (pickupEvents[dateStr] || [])
                     .filter(p => p.type !== 'holiday')
@@ -429,12 +458,15 @@
         }
 
         async function fetchData() {
-            try {
-                const r = await fetch(SCRIPT_URL, {redirect: 'follow'});
-                const data = await r.json();
-                if (Array.isArray(data)) appointments = data;
-            } catch(e) {
-                console.warn('Could not load appointments:', e);
+            const [apptResult, eventsResult] = await Promise.allSettled([
+                fetch(SCRIPT_URL, {redirect: 'follow'}).then(r => r.json()),
+                fetch(EVENTS_URL + '?t=' + Date.now()).then(r => r.json()),
+            ]);
+            if (apptResult.status === 'fulfilled' && Array.isArray(apptResult.value)) {
+                appointments = apptResult.value;
+            }
+            if (eventsResult.status === 'fulfilled' && Array.isArray(eventsResult.value.events)) {
+                personalEvents = eventsResult.value.events;
             }
             render();
         }
