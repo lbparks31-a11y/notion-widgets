@@ -18,7 +18,7 @@
 
         .card {
             flex: 1;
-            background: #f0d9d9;
+            background: #f5ede0;
             border-radius: 20px;
             overflow: hidden;
             display: flex;
@@ -26,25 +26,24 @@
             padding: 14px 18px;
         }
 
-        /* Header */
         .header {
             display: flex;
             align-items: center;
             justify-content: space-between;
             padding-bottom: 10px;
-            border-bottom: 1px solid rgba(139,60,60,0.18);
+            border-bottom: 1px solid rgba(107,76,42,0.15);
             flex-shrink: 0;
         }
         .title {
             font-family: 'Courier New', Courier, monospace;
             font-size: 13px; font-weight: 700;
             letter-spacing: 2.5px; text-transform: uppercase;
-            color: #8b3c3c;
+            color: #6b4c2a;
         }
         .header-right { display: flex; align-items: center; gap: 8px; }
         .week-badge {
             font-family: 'Courier New', Courier, monospace;
-            font-size: 9px; color: #c4a0a0;
+            font-size: 9px; color: #c4a06a;
         }
         .save-btn {
             font-family: 'Courier New', Courier, monospace;
@@ -57,7 +56,7 @@
         }
         .save-btn:hover  { background: #8b3c3c; }
         .save-btn:active { transform: scale(0.96); }
-        .save-btn.saved  { background: #4a9a60; pointer-events: none; }
+        .save-btn.saved  { background: #5a7848; pointer-events: none; }
 
         /* Rings */
         .rings-wrap {
@@ -72,9 +71,10 @@
         .ring-item svg { display: block; }
         .ring-lbl {
             font-family: 'Courier New', Courier, monospace;
-            font-size: 8px; color: #c4a0a0; letter-spacing: 0.3px;
+            font-size: 8px; color: #c4a06a; letter-spacing: 0.3px;
         }
-        .ring-lbl.cur { color: #8b3c3c; font-weight: 700; }
+        .ring-lbl.cur  { color: #8b3c3c; font-weight: 700; }
+        .ring-lbl.done { color: #5a7848; }
 
         /* Middle grid */
         .middle {
@@ -83,79 +83,88 @@
             gap: 10px;
             padding: 8px 0;
             flex-shrink: 0;
-            border-top: 1px solid rgba(139,60,60,0.1);
+            border-top: 1px solid rgba(107,76,42,0.1);
         }
         .panel { display: flex; flex-direction: column; gap: 5px; }
         .panel-lbl {
             font-family: 'Courier New', Courier, monospace;
             font-size: 8px; font-weight: 700;
             letter-spacing: 1.5px; text-transform: uppercase;
-            color: #c4a0a0;
+            color: #c4a06a;
         }
+        .panel-lbl.sage { color: #7a9870; }
+
+        /* Input panel */
         .input-wrap {
             display: flex; align-items: center;
-            background: rgba(255,255,255,0.72);
+            background: rgba(255,255,255,0.65);
             border-radius: 8px;
-            border: 1.5px solid rgba(139,60,60,0.1);
+            border: 1.5px solid rgba(107,76,42,0.12);
             padding: 6px 9px; gap: 4px;
             transition: border-color 0.15s, background 0.15s;
         }
         .input-wrap:focus-within {
             border-color: rgba(201,126,132,0.5);
-            background: rgba(255,255,255,0.92);
+            background: rgba(255,255,255,0.9);
         }
         .inp {
             background: none; border: none; outline: none;
             font-family: 'Courier New', Courier, monospace;
             font-size: 15px; font-weight: 700;
-            color: #8b3c3c; width: 100%;
+            color: #6b4c2a; width: 100%;
             -moz-appearance: textfield;
         }
-        .inp::placeholder { color: rgba(196,160,160,0.5); font-weight: 400; }
+        .inp::placeholder { color: rgba(196,160,106,0.5); font-weight: 400; }
         .inp::-webkit-outer-spin-button,
         .inp::-webkit-inner-spin-button { -webkit-appearance: none; }
         .inp-unit {
             font-family: 'Courier New', Courier, monospace;
-            font-size: 8px; color: #c4a0a0; white-space: nowrap; flex-shrink: 0;
+            font-size: 8px; color: #c4a06a; white-space: nowrap; flex-shrink: 0;
         }
         .target-row {
             display: flex; align-items: center; justify-content: space-between;
         }
         .target-txt {
             font-family: 'Courier New', Courier, monospace;
-            font-size: 8px; color: #c4a0a0;
+            font-size: 8px; color: #c4a06a;
         }
         .badge {
             font-family: 'Courier New', Courier, monospace;
             font-size: 8px; font-weight: 700;
             padding: 2px 7px; border-radius: 20px;
         }
-        .b-on  { background: rgba(60,160,80,0.18);  color: #2a7a40; }
-        .b-low { background: rgba(190,145,50,0.2);  color: #6a4000; }
-        .b-nil { background: rgba(139,60,60,0.1);   color: #c4a0a0; }
+        .b-on  { background: rgba(90,120,72,0.18);  color: #3a5828; }
+        .b-low { background: rgba(201,126,132,0.2); color: #8b3c3c; }
+        .b-nil { background: rgba(107,76,42,0.1);   color: #c4a06a; }
 
-        /* Stats */
+        /* Progress panel — sage */
+        .progress-panel {
+            display: flex; flex-direction: column; gap: 5px;
+            background: rgba(212,224,200,0.5);
+            border-radius: 10px;
+            padding: 8px 10px;
+        }
         .stat { display: flex; align-items: baseline; gap: 4px; }
         .stat-n {
             font-size: 20px; font-weight: 700;
-            color: #8b3c3c; letter-spacing: -0.5px; line-height: 1;
+            color: #3a5828; letter-spacing: -0.5px; line-height: 1;
         }
         .stat-u {
             font-family: 'Courier New', Courier, monospace;
-            font-size: 8px; color: #c4a0a0;
+            font-size: 8px; color: #7a9870;
         }
 
         /* Chart */
         .chart-section {
             flex: 1; display: flex; flex-direction: column; gap: 4px;
-            border-top: 1px solid rgba(139,60,60,0.1);
+            border-top: 1px solid rgba(107,76,42,0.1);
             padding-top: 8px; min-height: 0;
         }
         .chart-lbl {
             font-family: 'Courier New', Courier, monospace;
             font-size: 8px; font-weight: 700;
             letter-spacing: 1px; text-transform: uppercase;
-            color: #c4a0a0; flex-shrink: 0;
+            color: #c4a06a; flex-shrink: 0;
         }
         .chart-wrap { flex: 1; min-height: 0; overflow: hidden; }
         .chart-wrap svg { width: 100%; height: 100%; }
@@ -168,16 +177,16 @@
         }
         .cd-num {
             font-size: 52px; font-weight: 700;
-            color: #8b3c3c; letter-spacing: -2px; line-height: 1;
+            color: #6b4c2a; letter-spacing: -2px; line-height: 1;
         }
         .cd-sub {
             font-family: 'Courier New', Courier, monospace;
             font-size: 9px; letter-spacing: 1.5px;
-            text-transform: uppercase; color: #c4a0a0;
+            text-transform: uppercase; color: #c4a06a;
         }
         .cd-hint {
             font-family: 'Courier New', Courier, monospace;
-            font-size: 9px; color: rgba(196,160,160,0.5); margin-top: 8px;
+            font-size: 9px; color: rgba(196,160,106,0.5); margin-top: 8px;
         }
     </style>
 </head>
@@ -236,27 +245,29 @@
         function ringSVG(pct, label, isCurrent) {
             const r = 15.9155;
             const fill = pct === null ? 0 : Math.min(Math.max(pct, 0), 100);
-            const color = isCurrent ? '#8b3c3c' : '#c97e84';
+            const isDone = pct !== null && pct >= 100;
+            const color = isDone ? '#5a7848' : '#c97e84';
+            const trackColor = isDone ? 'rgba(90,120,72,0.15)' : 'rgba(107,76,42,0.1)';
+            const textColor = isCurrent ? '#8b3c3c' : isDone ? '#5a7848' : '#c97e84';
             const opacity = pct === null ? 0.3 : 1;
-            const inner = pct === null ? '—'
-                : pct >= 100 ? '✓'
-                : Math.round(pct) + '%';
-            const fs = pct !== null && pct >= 100 ? 10 : 7.5;
+            const inner = pct === null ? '—' : isDone ? '✓' : Math.round(pct) + '%';
+            const fs = isDone ? 10 : 7.5;
+            const lblClass = isCurrent ? ' cur' : isDone ? ' done' : '';
             return `
             <div class="ring-item" style="opacity:${opacity}">
                 <svg viewBox="0 0 36 36" width="46" height="46">
                     <circle cx="18" cy="18" r="${r}" fill="none"
-                        stroke="rgba(139,60,60,0.12)" stroke-width="2.8"/>
+                        stroke="${trackColor}" stroke-width="2.8"/>
                     ${fill > 0 ? `<circle cx="18" cy="18" r="${r}" fill="none"
                         stroke="${color}" stroke-width="2.8"
                         stroke-dasharray="${fill.toFixed(1)} ${(100-fill).toFixed(1)}"
                         stroke-linecap="round"
                         transform="rotate(-90 18 18)"/>` : ''}
                     <text x="18" y="18" text-anchor="middle" dominant-baseline="central"
-                        font-size="${fs}" fill="${color}" font-weight="700"
+                        font-size="${fs}" fill="${textColor}" font-weight="700"
                         font-family="Courier New,monospace">${inner}</text>
                 </svg>
-                <div class="ring-lbl${isCurrent ? ' cur' : ''}">${label}</div>
+                <div class="ring-lbl${lblClass}">${label}</div>
             </div>`;
         }
 
@@ -264,7 +275,7 @@
             if (chartData.length < 2) {
                 return `<svg viewBox="0 0 400 50" preserveAspectRatio="none">
                     <text x="200" y="28" text-anchor="middle" font-size="10"
-                        fill="rgba(139,60,60,0.3)" font-family="Courier New,monospace">
+                        fill="rgba(107,76,42,0.3)" font-family="Courier New,monospace">
                         Log more weeks to see trend</text></svg>`;
             }
             const W=400, H=48, pad=6;
@@ -283,16 +294,16 @@
             return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
                 <defs>
                     <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%"   stop-color="#c97e84" stop-opacity="0.3"/>
-                        <stop offset="100%" stop-color="#c97e84" stop-opacity="0"/>
+                        <stop offset="0%"   stop-color="#7a9870" stop-opacity="0.4"/>
+                        <stop offset="100%" stop-color="#7a9870" stop-opacity="0"/>
                     </linearGradient>
                 </defs>
                 <line x1="${pad}" y1="${ty}" x2="${W-pad}" y2="${ty}"
-                    stroke="rgba(139,60,60,0.2)" stroke-width="1" stroke-dasharray="4,3"/>
+                    stroke="rgba(201,126,132,0.4)" stroke-width="1" stroke-dasharray="4,3"/>
                 <path d="${area}" fill="url(#g)"/>
-                <polyline points="${pts}" fill="none" stroke="#c97e84" stroke-width="2.2"
+                <polyline points="${pts}" fill="none" stroke="#7a9870" stroke-width="2.2"
                     stroke-linecap="round" stroke-linejoin="round"/>
-                ${chartData.map((d,i)=>`<circle cx="${xf(i).toFixed(1)}" cy="${yf(d.steps).toFixed(1)}" r="3" fill="#c97e84"/>`).join('')}
+                ${chartData.map((d,i)=>`<circle cx="${xf(i).toFixed(1)}" cy="${yf(d.steps).toFixed(1)}" r="3" fill="#5a7848"/>`).join('')}
             </svg>`;
         }
 
@@ -333,27 +344,20 @@
                 badge = `<span class="badge b-nil">Log to see</span>`;
             }
 
-            // Rings: last 8 weeks + current
             const startR = Math.max(1, weekNum - 7);
             let rings = '<div class="rings-row">';
             for (let w = startR; w <= Math.min(weekNum + 1, TOTAL_WEEKS); w++) {
                 const wd = (data.weeks||{})[w];
                 let pct = null;
-                if (wd?.steps > 0) {
-                    pct = (wd.steps / targetSteps(wd.weight || lastWeight(w))) * 100;
-                }
-                const { s } = getWeekDates(w);
+                if (wd?.steps > 0) pct = (wd.steps / targetSteps(wd.weight || lastWeight(w))) * 100;
                 rings += ringSVG(pct, `Wk ${w}`, w === weekNum);
             }
             rings += '</div>';
 
-            // Chart data
             const chartData = [];
             for (let w = 1; w <= weekNum; w++) {
                 const wd = (data.weeks||{})[w];
-                if (wd?.steps > 0) {
-                    chartData.push({ week:w, steps:wd.steps, target:targetSteps(wd.weight||lastWeight(w)) });
-                }
+                if (wd?.steps > 0) chartData.push({ week:w, steps:wd.steps, target:targetSteps(wd.weight||lastWeight(w)) });
             }
 
             card.innerHTML = `
@@ -388,8 +392,8 @@
                         </div>
                     </div>
 
-                    <div class="panel">
-                        <div class="panel-lbl">Progress</div>
+                    <div class="progress-panel">
+                        <div class="panel-lbl sage">Progress</div>
                         <div class="stat">
                             <div class="stat-n">${lbsLost > 0 ? lbsLost.toFixed(1) : '—'}</div>
                             <div class="stat-u">lbs lost</div>
