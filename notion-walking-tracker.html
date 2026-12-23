@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Walking Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: transparent;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+        }
+
+        .card {
+            flex: 1;
+            background: #f0d9d9;
+            border-radius: 20px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 14px 18px;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(139,60,60,0.18);
+            flex-shrink: 0;
+        }
+        .title {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 13px; font-weight: 700;
+            letter-spacing: 2.5px; text-transform: uppercase;
+            color: #8b3c3c;
+        }
+        .header-right { display: flex; align-items: center; gap: 8px; }
+        .week-badge {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 9px; color: #c4a0a0;
+        }
+        .save-btn {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 9px; font-weight: 700;
+            color: #fff; background: #c97e84;
+            border: none; border-radius: 20px;
+            padding: 4px 12px; cursor: pointer;
+            transition: background 0.15s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .save-btn:hover  { background: #8b3c3c; }
+        .save-btn:active { transform: scale(0.96); }
+        .save-btn.saved  { background: #4a9a60; pointer-events: none; }
+
+        /* Rings */
+        .rings-wrap {
+            overflow-x: auto; overflow-y: hidden;
+            padding: 10px 0 6px;
+            flex-shrink: 0;
+            scrollbar-width: none;
+        }
+        .rings-wrap::-webkit-scrollbar { display: none; }
+        .rings-row { display: flex; gap: 10px; align-items: flex-end; width: max-content; }
+        .ring-item { display: flex; flex-direction: column; align-items: center; gap: 3px; flex-shrink: 0; }
+        .ring-item svg { display: block; }
+        .ring-lbl {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 8px; color: #c4a0a0; letter-spacing: 0.3px;
+        }
+        .ring-lbl.cur { color: #8b3c3c; font-weight: 700; }
+
+        /* Middle grid */
+        .middle {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding: 8px 0;
+            flex-shrink: 0;
+            border-top: 1px solid rgba(139,60,60,0.1);
+        }
+        .panel { display: flex; flex-direction: column; gap: 5px; }
+        .panel-lbl {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 8px; font-weight: 700;
+            letter-spacing: 1.5px; text-transform: uppercase;
+            color: #c4a0a0;
+        }
+        .input-wrap {
+            display: flex; align-items: center;
+            background: rgba(255,255,255,0.72);
+            border-radius: 8px;
+            border: 1.5px solid rgba(139,60,60,0.1);
+            padding: 6px 9px; gap: 4px;
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .input-wrap:focus-within {
+            border-color: rgba(201,126,132,0.5);
+            background: rgba(255,255,255,0.92);
+        }
+        .inp {
+            background: none; border: none; outline: none;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 15px; font-weight: 700;
+            color: #8b3c3c; width: 100%;
+            -moz-appearance: textfield;
+        }
+        .inp::placeholder { color: rgba(196,160,160,0.5); font-weight: 400; }
+        .inp::-webkit-outer-spin-button,
+        .inp::-webkit-inner-spin-button { -webkit-appearance: none; }
+        .inp-unit {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 8px; color: #c4a0a0; white-space: nowrap; flex-shrink: 0;
+        }
+        .target-row {
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .target-txt {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 8px; color: #c4a0a0;
+        }
+        .badge {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 8px; font-weight: 700;
+            padding: 2px 7px; border-radius: 20px;
+        }
+        .b-on  { background: rgba(60,160,80,0.18);  color: #2a7a40; }
+        .b-low { background: rgba(190,145,50,0.2);  color: #6a4000; }
+        .b-nil { background: rgba(139,60,60,0.1);   color: #c4a0a0; }
+
+        /* Stats */
+        .stat { display: flex; align-items: baseline; gap: 4px; }
+        .stat-n {
+            font-size: 20px; font-weight: 700;
+            color: #8b3c3c; letter-spacing: -0.5px; line-height: 1;
+        }
+        .stat-u {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 8px; color: #c4a0a0;
+        }
+
+        /* Chart */
+        .chart-section {
+            flex: 1; display: flex; flex-direction: column; gap: 4px;
+            border-top: 1px solid rgba(139,60,60,0.1);
+            padding-top: 8px; min-height: 0;
+        }
+        .chart-lbl {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 8px; font-weight: 700;
+            letter-spacing: 1px; text-transform: uppercase;
+            color: #c4a0a0; flex-shrink: 0;
+        }
+        .chart-wrap { flex: 1; min-height: 0; overflow: hidden; }
+        .chart-wrap svg { width: 100%; height: 100%; }
+
+        /* Pre-launch */
+        .prelaunch {
+            flex: 1; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: 5px; text-align: center;
+        }
+        .cd-num {
+            font-size: 52px; font-weight: 700;
+            color: #8b3c3c; letter-spacing: -2px; line-height: 1;
+        }
+        .cd-sub {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 9px; letter-spacing: 1.5px;
+            text-transform: uppercase; color: #c4a0a0;
+        }
+        .cd-hint {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 9px; color: rgba(196,160,160,0.5); margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="card" id="card"></div>
+
+    <script>
+        const PLAN_START  = new Date(2027, 0, 1);
+        const PLAN_END    = new Date(2027, 5, 24);
+        const TOTAL_WEEKS = 25;
+        const LS_KEY      = 'lb-walking-2027';
+        const MONTHS      = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+        const ds = d => `${MONTHS[d.getMonth()]} ${d.getDate()}`;
+
+        function getCurrentWeek() {
+            const now = new Date();
+            if (now < PLAN_START) return 0;
+            return Math.min(Math.ceil((now - PLAN_START) / (7 * 24 * 60 * 60 * 1000)), TOTAL_WEEKS);
+        }
+
+        function getWeekDates(w) {
+            const s = new Date(PLAN_START.getFullYear(), PLAN_START.getMonth(), PLAN_START.getDate() + (w-1)*7);
+            return { s, e: new Date(s.getFullYear(), s.getMonth(), s.getDate() + 6) };
+        }
+
+        function load() {
+            try { return JSON.parse(localStorage.getItem(LS_KEY)) || { weeks:{} }; }
+            catch { return { weeks:{} }; }
+        }
+
+        function saveWeek(w, weight, steps) {
+            const d = load();
+            d.weeks[w] = { weight:+weight, steps:+steps, at: new Date().toISOString() };
+            localStorage.setItem(LS_KEY, JSON.stringify(d));
+        }
+
+        function lastWeight(upTo) {
+            const d = load();
+            for (let w = upTo; w >= 1; w--) {
+                if (d.weeks[w]?.weight > 0) return d.weeks[w].weight;
+            }
+            return 168;
+        }
+
+        const targetSteps = w => Math.round(1575000 / w);
+
+        function stats() {
+            const d = load();
+            const entries = Object.entries(d.weeks || {}).map(([w,v])=>({week:+w,...v})).filter(e=>e.weight>0);
+            if (!entries.length) return { lbsLost:0, latestWeight:168 };
+            const latest = entries.sort((a,b)=>b.week-a.week)[0];
+            return { lbsLost: Math.max(0, 168-latest.weight), latestWeight: latest.weight };
+        }
+
+        function ringSVG(pct, label, isCurrent) {
+            const r = 15.9155;
+            const fill = pct === null ? 0 : Math.min(Math.max(pct, 0), 100);
+            const color = isCurrent ? '#8b3c3c' : '#c97e84';
+            const opacity = pct === null ? 0.3 : 1;
+            const inner = pct === null ? '—'
+                : pct >= 100 ? '✓'
+                : Math.round(pct) + '%';
+            const fs = pct !== null && pct >= 100 ? 10 : 7.5;
+            return `
+            <div class="ring-item" style="opacity:${opacity}">
+                <svg viewBox="0 0 36 36" width="46" height="46">
+                    <circle cx="18" cy="18" r="${r}" fill="none"
+                        stroke="rgba(139,60,60,0.12)" stroke-width="2.8"/>
+                    ${fill > 0 ? `<circle cx="18" cy="18" r="${r}" fill="none"
+                        stroke="${color}" stroke-width="2.8"
+                        stroke-dasharray="${fill.toFixed(1)} ${(100-fill).toFixed(1)}"
+                        stroke-linecap="round"
+                        transform="rotate(-90 18 18)"/>` : ''}
+                    <text x="18" y="18" text-anchor="middle" dominant-baseline="central"
+                        font-size="${fs}" fill="${color}" font-weight="700"
+                        font-family="Courier New,monospace">${inner}</text>
+                </svg>
+                <div class="ring-lbl${isCurrent ? ' cur' : ''}">${label}</div>
+            </div>`;
+        }
+
+        function chartSVG(chartData) {
+            if (chartData.length < 2) {
+                return `<svg viewBox="0 0 400 50" preserveAspectRatio="none">
+                    <text x="200" y="28" text-anchor="middle" font-size="10"
+                        fill="rgba(139,60,60,0.3)" font-family="Courier New,monospace">
+                        Log more weeks to see trend</text></svg>`;
+            }
+            const W=400, H=48, pad=6;
+            const uw = W - pad*2;
+            const all = [...chartData.map(d=>d.steps), ...chartData.map(d=>d.target)];
+            const maxV = Math.max(...all)*1.1, minV = Math.min(...all)*0.9;
+            const rng = maxV - minV || 1;
+            const xf = i => pad + (i/(chartData.length-1))*uw;
+            const yf = v => H - ((v-minV)/rng)*(H-6) - 3;
+            const avgTarget = chartData.reduce((a,b)=>a+b.target,0)/chartData.length;
+            const ty = yf(avgTarget).toFixed(1);
+            const pts = chartData.map((d,i)=>`${xf(i).toFixed(1)},${yf(d.steps).toFixed(1)}`).join(' ');
+            const area = [`M${xf(0).toFixed(1)},${H}`,
+                ...chartData.map((d,i)=>`L${xf(i).toFixed(1)},${yf(d.steps).toFixed(1)}`),
+                `L${xf(chartData.length-1).toFixed(1)},${H} Z`].join('');
+            return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+                <defs>
+                    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%"   stop-color="#c97e84" stop-opacity="0.3"/>
+                        <stop offset="100%" stop-color="#c97e84" stop-opacity="0"/>
+                    </linearGradient>
+                </defs>
+                <line x1="${pad}" y1="${ty}" x2="${W-pad}" y2="${ty}"
+                    stroke="rgba(139,60,60,0.2)" stroke-width="1" stroke-dasharray="4,3"/>
+                <path d="${area}" fill="url(#g)"/>
+                <polyline points="${pts}" fill="none" stroke="#c97e84" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round"/>
+                ${chartData.map((d,i)=>`<circle cx="${xf(i).toFixed(1)}" cy="${yf(d.steps).toFixed(1)}" r="3" fill="#c97e84"/>`).join('')}
+            </svg>`;
+        }
+
+        function render() {
+            const card    = document.getElementById('card');
+            const weekNum = getCurrentWeek();
+            const data    = load();
+            const { lbsLost, latestWeight } = stats();
+            const lbsToGo = Math.max(0, latestWeight - 150);
+            const weeksToGoal = Math.ceil(lbsToGo / 0.75);
+
+            if (weekNum === 0) {
+                const days = Math.ceil((PLAN_START - new Date()) / (24*60*60*1000));
+                card.innerHTML = `
+                    <div class="header">
+                        <div class="title">Walking Dashboard</div>
+                        <div class="week-badge">Starting Jan 1</div>
+                    </div>
+                    <div class="prelaunch">
+                        <div class="cd-num">${days}</div>
+                        <div class="cd-sub">days until launch</div>
+                        <div class="cd-hint">Jan 1, 2027 &nbsp;·&nbsp; 168 → 150 lbs &nbsp;·&nbsp; 9,375 steps / day</div>
+                    </div>`;
+                return;
+            }
+
+            const { s: ws, e: we } = getWeekDates(weekNum);
+            const thisWeek = (data.weeks || {})[weekNum] || {};
+            const weight   = lastWeight(weekNum);
+            const target   = targetSteps(weight);
+
+            let badge;
+            if (thisWeek.steps > 0) {
+                badge = thisWeek.steps >= target
+                    ? `<span class="badge b-on">On track ✓</span>`
+                    : `<span class="badge b-low">Below target</span>`;
+            } else {
+                badge = `<span class="badge b-nil">Log to see</span>`;
+            }
+
+            // Rings: last 8 weeks + current
+            const startR = Math.max(1, weekNum - 7);
+            let rings = '<div class="rings-row">';
+            for (let w = startR; w <= Math.min(weekNum + 1, TOTAL_WEEKS); w++) {
+                const wd = (data.weeks||{})[w];
+                let pct = null;
+                if (wd?.steps > 0) {
+                    pct = (wd.steps / targetSteps(wd.weight || lastWeight(w))) * 100;
+                }
+                const { s } = getWeekDates(w);
+                rings += ringSVG(pct, `Wk ${w}`, w === weekNum);
+            }
+            rings += '</div>';
+
+            // Chart data
+            const chartData = [];
+            for (let w = 1; w <= weekNum; w++) {
+                const wd = (data.weeks||{})[w];
+                if (wd?.steps > 0) {
+                    chartData.push({ week:w, steps:wd.steps, target:targetSteps(wd.weight||lastWeight(w)) });
+                }
+            }
+
+            card.innerHTML = `
+                <div class="header">
+                    <div class="title">Walking Dashboard</div>
+                    <div class="header-right">
+                        <div class="week-badge">Wk ${weekNum} &nbsp;·&nbsp; ${ds(ws)}–${ds(we)}</div>
+                        <button class="save-btn" id="saveBtn" onclick="handleSave()">Save →</button>
+                    </div>
+                </div>
+
+                <div class="rings-wrap">${rings}</div>
+
+                <div class="middle">
+                    <div class="panel">
+                        <div class="panel-lbl">Log this week</div>
+                        <div class="input-wrap">
+                            <input class="inp" id="wt" type="number" step="0.1"
+                                min="100" max="400" placeholder="168"
+                                value="${thisWeek.weight || ''}">
+                            <span class="inp-unit">lbs</span>
+                        </div>
+                        <div class="input-wrap">
+                            <input class="inp" id="st" type="number" step="100"
+                                placeholder="${target.toLocaleString()}"
+                                value="${thisWeek.steps || ''}">
+                            <span class="inp-unit">steps/day</span>
+                        </div>
+                        <div class="target-row">
+                            <div class="target-txt">Target ${target.toLocaleString()}</div>
+                            ${badge}
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-lbl">Progress</div>
+                        <div class="stat">
+                            <div class="stat-n">${lbsLost > 0 ? lbsLost.toFixed(1) : '—'}</div>
+                            <div class="stat-u">lbs lost</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-n">${lbsToGo.toFixed(1)}</div>
+                            <div class="stat-u">lbs to goal</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-n">${weeksToGoal}</div>
+                            <div class="stat-u">weeks to go</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-section">
+                    <div class="chart-lbl">Steps trend</div>
+                    <div class="chart-wrap">${chartSVG(chartData)}</div>
+                </div>`;
+        }
+
+        function handleSave() {
+            const w = document.getElementById('wt')?.value;
+            const s = document.getElementById('st')?.value;
+            if (!w || !s) return;
+            saveWeek(getCurrentWeek(), w, s);
+            const btn = document.getElementById('saveBtn');
+            if (btn) { btn.textContent = 'Saved ✓'; btn.classList.add('saved'); }
+            setTimeout(render, 700);
+        }
+
+        render();
+    </script>
+</body>
+</html>
