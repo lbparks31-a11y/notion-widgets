@@ -116,20 +116,93 @@
         rose:  `<svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="9" cy="9" r="9" fill="#c4a0a0"/><polyline points="5,9 8,12 13,6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     };
 
-    const LS_KEY = 'lb-todos-checked';
+    const LS_KEY  = 'lb-todos-checked';
+    const ONE_DAY = 24 * 60 * 60 * 1000;
+    let DATA = null;
 
     function getChecked() {
-        try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch { return {}; }
+        try {
+            const raw = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+            // Migrate old boolean format → timestamp so existing checked items don't vanish
+            let dirty = false;
+            for (const id in raw) {
+                if (raw[id] === true) { raw[id] = Date.now(); dirty = true; }
+            }
+            if (dirty) localStorage.setItem(LS_KEY, JSON.stringify(raw));
+            return raw;
+        } catch { return {}; }
     }
 
-    function toggleChecked(id) {
+    function setChecked(id, nowDone) {
         const state = getChecked();
-        if (state[id]) delete state[id]; else state[id] = true;
+        if (nowDone) { state[id] = Date.now(); } else { delete state[id]; }
         localStorage.setItem(LS_KEY, JSON.stringify(state));
-        return !!state[id];
     }
 
-    function buildCol(cat, checked) {
+    function purgeExpired() {
+        const state = getChecked();
+        let changed = false;
+        for (const id in state) {
+            if (Date.now() - state[id] > ONE_DAY) { delete state[id]; changed = true; }
+        }
+        if (changed) localStorage.setItem(LS_KEY, JSON.stringify(state));
+    }
+
+    function renderList(col, cat) {
+        const checked = getChecked();
+        const list    = col.querySelector('.todos');
+        list.innerHTML = '';
+
+        const todos  = cat.todos || [];
+        // Drop items checked more than 24 hours ago
+        const active = todos.filter(t => {
+            const ts = checked[t.id];
+            return !ts || (Date.now() - ts < ONE_DAY);
+        });
+
+        if (active.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'empty-state';
+            empty.textContent = 'All clear ✓';
+            list.appendChild(empty);
+            return;
+        }
+
+        // Unchecked first (preserve original order), checked items sink to bottom
+        const sorted = [...active].sort((a, b) => {
+            const aDone = !!checked[a.id];
+            const bDone = !!checked[b.id];
+            if (aDone === bDone) return 0;
+            return aDone ? 1 : -1;
+        });
+
+        sorted.forEach(todo => {
+            const isDone = !!checked[todo.id];
+
+            const item = document.createElement('div');
+            item.className = 'todo-item' + (isDone ? ' done' : '');
+
+            const checkWrap = document.createElement('div');
+            checkWrap.className = 'check-wrap';
+            checkWrap.innerHTML = isDone ? CHECK[cat.color] : CIRCLE[cat.color];
+
+            const text = document.createElement('span');
+            text.className = 'todo-text';
+            text.textContent = todo.text;
+
+            item.appendChild(checkWrap);
+            item.appendChild(text);
+
+            item.addEventListener('click', () => {
+                setChecked(todo.id, !isDone);
+                renderList(col, cat);
+            });
+
+            list.appendChild(item);
+        });
+    }
+
+    function buildCol(cat) {
         const col = document.createElement('div');
         col.className = `col col-${cat.color}`;
 
@@ -140,50 +213,27 @@
 
         const list = document.createElement('div');
         list.className = 'todos';
-
-        if (!cat.todos || cat.todos.length === 0) {
-            const empty = document.createElement('div');
-            empty.className = 'empty-state';
-            empty.textContent = 'All clear ✓';
-            list.appendChild(empty);
-        } else {
-            cat.todos.forEach(todo => {
-                const isDone = !!checked[todo.id];
-
-                const item = document.createElement('div');
-                item.className = 'todo-item' + (isDone ? ' done' : '');
-
-                const checkWrap = document.createElement('div');
-                checkWrap.className = 'check-wrap';
-                checkWrap.innerHTML = isDone ? CHECK[cat.color] : CIRCLE[cat.color];
-
-                const text = document.createElement('span');
-                text.className = 'todo-text';
-                text.textContent = todo.text;
-
-                item.appendChild(checkWrap);
-                item.appendChild(text);
-
-                item.addEventListener('click', () => {
-                    const nowDone = toggleChecked(todo.id);
-                    item.classList.toggle('done', nowDone);
-                    checkWrap.innerHTML = nowDone ? CHECK[cat.color] : CIRCLE[cat.color];
-                });
-
-                list.appendChild(item);
-            });
-        }
-
         col.appendChild(list);
+
+        renderList(col, cat);
         return col;
     }
 
     fetch('todos.json?t=' + Date.now())
         .then(r => r.json())
         .then(data => {
+            DATA = data;
+            purgeExpired();
             const app = document.getElementById('app');
-            const checked = getChecked();
-            data.categories.forEach(cat => app.appendChild(buildCol(cat, checked)));
+            data.categories.forEach(cat => app.appendChild(buildCol(cat)));
+
+            // Every minute: drop newly-expired items and refresh all columns
+            setInterval(() => {
+                purgeExpired();
+                document.querySelectorAll('#app .col').forEach((col, i) => {
+                    if (DATA.categories[i]) renderList(col, DATA.categories[i]);
+                });
+            }, 60_000);
         })
         .catch(() => {
             document.getElementById('app').innerHTML =
