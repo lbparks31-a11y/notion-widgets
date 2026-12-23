@@ -110,6 +110,10 @@
         {
           "id": "seasonal-make-fudge",
           "text": "Make fudge"
+        },
+        {
+          "id": "seasonal-make-sloppy-joes",
+          "text": "Make sloppy joes"
         }
       ]
     }
