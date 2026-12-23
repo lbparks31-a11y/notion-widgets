@@ -102,6 +102,10 @@
         {
           "id": "seasonal-make-deviled-eggs",
           "text": "Make deviled eggs"
+        },
+        {
+          "id": "seasonal-make-fudge",
+          "text": "Make fudge"
         }
       ]
     }
