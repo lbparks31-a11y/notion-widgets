@@ -122,6 +122,10 @@
         {
           "id": "seasonal-make-meatballs",
           "text": "Make meatballs"
+        },
+        {
+          "id": "seasonal-make-hot-crab-dip",
+          "text": "Make hot crab dip"
         }
       ]
     }
