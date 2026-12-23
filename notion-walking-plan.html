@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Walking Plan 2027</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: transparent;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+        }
+
+        .card {
+            flex: 1;
+            background: #f0d9d9;
+            border-radius: 20px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 16px 20px 14px;
+            gap: 12px;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(139,60,60,0.18);
+            flex-shrink: 0;
+        }
+
+        .title {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            color: #8b3c3c;
+        }
+
+        .date-range {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 9px;
+            color: #c4a0a0;
+            letter-spacing: 0.3px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1px 1fr 1px 1fr;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .stat { padding: 0 14px; }
+        .stat:first-child { padding-left: 0; }
+        .stat:last-child { padding-right: 0; text-align: right; }
+        .stat:nth-child(3) { text-align: center; }
+
+        .divider-v { background: rgba(139,60,60,0.15); width: 1px; height: 32px; }
+
+        .stat-label {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: #c4a0a0;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: #8b3c3c;
+            letter-spacing: -0.5px;
+            line-height: 1;
+            display: block;
+        }
+
+        .stat-sub {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 8px;
+            color: #c4a0a0;
+            margin-top: 3px;
+            display: block;
+        }
+
+        .progress-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+
+        .week-label {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 9px;
+            color: #8b3c3c;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .pct-label {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 9px;
+            color: #c4a0a0;
+        }
+
+        .track {
+            height: 6px;
+            background: rgba(139,60,60,0.12);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .fill {
+            height: 100%;
+            background: linear-gradient(to right, #c97e84, #c4a0a0);
+            border-radius: 3px;
+            min-width: 6px;
+            transition: width 0.6s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="header">
+            <div class="title">Walking Plan 2027</div>
+            <div class="date-range">Jan 1 – Jun 24, 2027</div>
+        </div>
+
+        <div class="stats">
+            <div class="stat">
+                <span class="stat-label">Start</span>
+                <span class="stat-value">168</span>
+                <span class="stat-sub">lbs · Jan 1</span>
+            </div>
+            <div class="divider-v"></div>
+            <div class="stat">
+                <span class="stat-label">Goal</span>
+                <span class="stat-value">150</span>
+                <span class="stat-sub">lbs · 18 to lose</span>
+            </div>
+            <div class="divider-v"></div>
+            <div class="stat">
+                <span class="stat-label">Week 1 Target</span>
+                <span class="stat-value" id="targetSteps">9,375</span>
+                <span class="stat-sub">steps / day</span>
+            </div>
+        </div>
+
+        <div class="progress-section">
+            <div class="progress-meta">
+                <div class="week-label" id="weekLabel">Starting in 10 days</div>
+                <div class="pct-label" id="pctLabel">0 of 25 weeks</div>
+            </div>
+            <div class="track">
+                <div class="fill" id="fill" style="width: 0%"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const START = new Date(2027, 0, 1);
+        const END   = new Date(2027, 5, 24);
+        const TOTAL_WEEKS = 25;
+
+        function update() {
+            const now = new Date();
+            const pct = Math.max(0, Math.min(1, (now - START) / (END - START)));
+            const weekNum = Math.max(0, Math.ceil((now - START) / (7 * 24 * 60 * 60 * 1000)));
+            const clampedWeek = Math.min(weekNum, TOTAL_WEEKS);
+
+            document.getElementById('fill').style.width = (pct * 100).toFixed(1) + '%';
+
+            if (now < START) {
+                const days = Math.ceil((START - now) / (24 * 60 * 60 * 1000));
+                document.getElementById('weekLabel').textContent = `Starting in ${days} day${days === 1 ? '' : 's'}`;
+                document.getElementById('pctLabel').textContent = '0 of 25 weeks';
+                document.querySelector('.stat-label:last-of-type').textContent = 'Week 1 Target';
+            } else if (now >= END) {
+                document.getElementById('weekLabel').textContent = 'Goal reached!';
+                document.getElementById('pctLabel').textContent = '25 of 25 weeks';
+                document.getElementById('targetSteps').textContent = '10,500';
+                document.querySelector('[data-label]').textContent = 'Final Target';
+            } else {
+                document.getElementById('weekLabel').textContent = `Week ${clampedWeek} of ${TOTAL_WEEKS}`;
+                document.getElementById('pctLabel').textContent = `${clampedWeek} of ${TOTAL_WEEKS} weeks`;
+                // Recalculate target steps for current week based on projected weight
+                const projectedWeight = 168 - (clampedWeek - 1) * 0.75;
+                const target = Math.round(1575000 / projectedWeight);
+                document.getElementById('targetSteps').textContent = target.toLocaleString();
+                document.querySelectorAll('.stat-label')[2].textContent = `Week ${clampedWeek} Target`;
+            }
+        }
+
+        update();
+    </script>
+</body>
+</html>
