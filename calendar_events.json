@@ -1,1 +1,12 @@
-{"last_sync": "2026-12-23T00:00:00", "events": []}
+{
+  "last_sync": "2026-12-23T16:34:39",
+  "events": [
+    {
+      "title": "Edward Jones Appointment",
+      "date": "2027-01-13",
+      "time": "4:00 PM",
+      "calendar": "LB Events",
+      "all_day": false
+    }
+  ]
+}
