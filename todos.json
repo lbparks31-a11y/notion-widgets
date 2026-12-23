@@ -114,6 +114,10 @@
         {
           "id": "seasonal-make-sloppy-joes",
           "text": "Make sloppy joes"
+        },
+        {
+          "id": "seasonal-make-wienies",
+          "text": "Make wienies"
         }
       ]
     }
