@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meal Plan</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: transparent;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+        }
+
+        .card {
+            flex: 1;
+            background: #edf3e8;
+            border-radius: 20px;
+            border: 1px solid rgba(58,88,40,0.15);
+            padding: 14px 16px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .header {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            color: #4a6838;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(58,88,40,0.2);
+            flex-shrink: 0;
+        }
+
+        .grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            min-height: 0;
+        }
+
+        .day-col {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .day-label {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #7a9870;
+            text-align: center;
+            padding-bottom: 3px;
+        }
+
+        .day-col.is-today .day-label {
+            color: #3a5828;
+            font-size: 9px;
+        }
+
+        .meal-card {
+            background: #d4e0c8;
+            border: 1px solid rgba(58,88,40,0.18);
+            border-radius: 8px;
+            padding: 6px 5px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .meal-emoji {
+            font-size: 16px;
+            line-height: 1;
+        }
+
+        .meal-name {
+            font-size: clamp(8px, 1.4vw, 10px);
+            color: #3a5828;
+            font-weight: 600;
+            line-height: 1.3;
+            text-align: center;
+            word-break: break-word;
+        }
+
+        .meal-type {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 7px;
+            color: #7a9870;
+            text-align: center;
+        }
+
+        .empty-day {
+            flex: 1;
+            border: 1px dashed rgba(58,88,40,0.18);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: rgba(58,88,40,0.2);
+        }
+
+        .state-msg {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 24px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 10px;
+            color: #7a9870;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="header">Meal Plan</div>
+        <div class="grid" id="grid">
+            <div class="state-msg">Loading…</div>
+        </div>
+    </div>
+
+    <script>
+        const DAYS  = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+        const SHORT = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+
+        function getTodayName() {
+            return DAYS[new Date().getDay() === 0 ? 6 : new Date().getDay() - 1];
+        }
+
+        fetch('meal_plan.json?t=' + Date.now())
+            .then(r => r.json())
+            .then(data => {
+                const grid = document.getElementById('grid');
+                grid.innerHTML = '';
+                const today = getTodayName();
+                const byDay = {};
+                DAYS.forEach(d => byDay[d] = []);
+                (data.meals || []).forEach(m => {
+                    if (byDay[m.day] !== undefined) byDay[m.day].push(m);
+                });
+
+                DAYS.forEach((day, i) => {
+                    const col = document.createElement('div');
+                    col.className = 'day-col' + (day === today ? ' is-today' : '');
+
+                    const label = document.createElement('div');
+                    label.className = 'day-label';
+                    label.textContent = SHORT[i];
+                    col.appendChild(label);
+
+                    const meals = byDay[day];
+                    if (meals.length === 0) {
+                        const empty = document.createElement('div');
+                        empty.className = 'empty-day';
+                        empty.textContent = '·';
+                        col.appendChild(empty);
+                    } else {
+                        meals.forEach(m => {
+                            const card = document.createElement('div');
+                            card.className = 'meal-card';
+                            card.innerHTML = `
+                                <span class="meal-emoji">${m.emoji}</span>
+                                <div class="meal-name">${m.name}</div>
+                                ${m.type ? `<div class="meal-type">${m.type}</div>` : ''}
+                            `;
+                            col.appendChild(card);
+                        });
+                    }
+                    grid.appendChild(col);
+                });
+            })
+            .catch(() => {
+                document.getElementById('grid').innerHTML =
+                    '<div class="state-msg">No meals planned yet</div>';
+            });
+    </script>
+</body>
+</html>

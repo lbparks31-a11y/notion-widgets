@@ -1,0 +1,12 @@
+{
+  "last_sync": "2026-12-23T20:30:00",
+  "meals": [
+    {"name": "Crispy Chicken Katsu Bowls", "day": "Monday",    "type": "Main Course", "emoji": "🍗"},
+    {"name": "Creamy Tomato Pasta",        "day": "Tuesday",   "type": "Main Course", "emoji": "🍝"},
+    {"name": "Lavash Pizza",               "day": "Wednesday", "type": "Main Course", "emoji": "🍕"},
+    {"name": "Honey Garlic Salmon Bowls",  "day": "Thursday",  "type": "Main Course", "emoji": "🥣"},
+    {"name": "Bruschetta",                 "day": "Friday",    "type": "Appetizer",   "emoji": "🍅"},
+    {"name": "Crispy Salmon",              "day": "Saturday",  "type": "Main Course", "emoji": "🐟"},
+    {"name": "Cheeseburger Soup",          "day": "Sunday",    "type": "Main Course", "emoji": "🍲"}
+  ]
+}
