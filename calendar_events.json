@@ -1,10 +1,24 @@
 {
-  "last_sync": "2026-12-23T16:39:17",
+  "last_sync": "2026-12-23T19:53:42",
   "events": [
     {
       "title": "Edward Jones Appointment",
       "date": "2027-01-13",
       "time": "4:00 PM",
+      "calendar": "LB Events",
+      "all_day": false
+    },
+    {
+      "title": "Dr. Lanasa",
+      "date": "2027-01-27",
+      "time": "7:45 AM",
+      "calendar": "LB Events",
+      "all_day": false
+    },
+    {
+      "title": "Video Visit \u2014 Genetics Team",
+      "date": "2027-02-12",
+      "time": "10:00 AM",
       "calendar": "LB Events",
       "all_day": false
     }
