@@ -41,23 +41,10 @@
             letter-spacing: 2.5px; text-transform: uppercase;
             color: #6b4c2a;
         }
-        .header-right { display: flex; align-items: center; gap: 8px; }
         .week-badge {
             font-family: 'Courier New', Courier, monospace;
             font-size: 9px; color: #c4a06a;
         }
-        .save-btn {
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 9px; font-weight: 700;
-            color: #fff; background: #c97e84;
-            border: none; border-radius: 20px;
-            padding: 4px 12px; cursor: pointer;
-            transition: background 0.15s;
-            -webkit-tap-highlight-color: transparent;
-        }
-        .save-btn:hover  { background: #8b3c3c; }
-        .save-btn:active { transform: scale(0.96); }
-        .save-btn.saved  { background: #5a7848; pointer-events: none; }
 
         /* Rings */
         .rings-wrap {
@@ -95,35 +82,29 @@
         }
         .panel-lbl.sage { color: #7a9870; }
 
-        /* Input panel */
-        .input-wrap {
-            display: flex; align-items: center;
-            background: rgba(255,255,255,0.65);
-            border-radius: 8px;
-            border: 1.5px solid rgba(107,76,42,0.12);
-            padding: 6px 9px; gap: 4px;
-            transition: border-color 0.15s, background 0.15s;
+        /* Logged stats */
+        .logged-stat { display: flex; align-items: baseline; gap: 4px; }
+        .logged-n {
+            font-size: 20px; font-weight: 700;
+            color: #3a5828; letter-spacing: -0.5px; line-height: 1;
         }
-        .input-wrap:focus-within {
-            border-color: rgba(201,126,132,0.5);
-            background: rgba(255,255,255,0.9);
-        }
-        .inp {
-            background: none; border: none; outline: none;
+        .logged-u {
             font-family: 'Courier New', Courier, monospace;
-            font-size: 15px; font-weight: 700;
-            color: #6b4c2a; width: 100%;
-            -moz-appearance: textfield;
+            font-size: 8px; color: #7a9870;
         }
-        .inp::placeholder { color: rgba(196,160,106,0.5); font-weight: 400; }
-        .inp::-webkit-outer-spin-button,
-        .inp::-webkit-inner-spin-button { -webkit-appearance: none; }
-        .inp-unit {
+        .no-log-msg {
             font-family: 'Courier New', Courier, monospace;
-            font-size: 8px; color: #c4a06a; white-space: nowrap; flex-shrink: 0;
+            font-size: 11px; font-weight: 700; color: #c4a06a;
+            margin-top: 4px;
         }
+        .no-log-hint {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 9px; color: rgba(196,160,106,0.55);
+        }
+
         .target-row {
             display: flex; align-items: center; justify-content: space-between;
+            margin-top: auto; padding-top: 2px;
         }
         .target-txt {
             font-family: 'Courier New', Courier, monospace;
@@ -138,7 +119,7 @@
         .b-low { background: rgba(201,126,132,0.2); color: #8b3c3c; }
         .b-nil { background: rgba(107,76,42,0.1);   color: #c4a06a; }
 
-        /* Progress panel — sage */
+        /* Progress panel */
         .progress-panel {
             display: flex; flex-direction: column; gap: 5px;
             background: rgba(212,224,200,0.5);
@@ -170,35 +151,22 @@
         .chart-wrap { flex: 1; min-height: 0; overflow: hidden; }
         .chart-wrap svg { width: 100%; height: 100%; }
 
-        /* Pre-launch */
-        .prelaunch {
-            flex: 1; display: flex; flex-direction: column;
-            align-items: center; justify-content: center;
-            gap: 5px; text-align: center;
-        }
-        .cd-num {
-            font-size: 52px; font-weight: 700;
-            color: #6b4c2a; letter-spacing: -2px; line-height: 1;
-        }
-        .cd-sub {
+        .loading-msg {
+            flex: 1; display: flex; align-items: center; justify-content: center;
             font-family: 'Courier New', Courier, monospace;
-            font-size: 9px; letter-spacing: 1.5px;
-            text-transform: uppercase; color: #c4a06a;
-        }
-        .cd-hint {
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 9px; color: rgba(196,160,106,0.5); margin-top: 8px;
+            font-size: 10px; color: #c4a06a;
         }
     </style>
 </head>
 <body>
-    <div class="card" id="card"></div>
+    <div class="card" id="card">
+        <div class="loading-msg">Loading…</div>
+    </div>
 
     <script>
+        const LOG_URL     = 'https://lbparks31-a11y.github.io/notion-widgets/walking_log.json';
         const PLAN_START  = new Date(2026, 11, 26);
-        const PLAN_END    = new Date(2027, 5, 19);
         const TOTAL_WEEKS = 25;
-        const LS_KEY      = 'lb-walking-2027';
         const MONTHS      = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
         const ds = d => `${MONTHS[d.getMonth()]} ${d.getDate()}`;
@@ -214,33 +182,20 @@
             return { s, e: new Date(s.getFullYear(), s.getMonth(), s.getDate() + 6) };
         }
 
-        function load() {
-            try { return JSON.parse(localStorage.getItem(LS_KEY)) || { weeks:{} }; }
-            catch { return { weeks:{} }; }
-        }
-
-        function saveWeek(w, weight, steps) {
-            const d = load();
-            d.weeks[w] = { weight:+weight, steps:+steps, at: new Date().toISOString() };
-            localStorage.setItem(LS_KEY, JSON.stringify(d));
-        }
-
-        function lastWeight(upTo) {
-            const d = load();
+        function lastWeight(data, upTo) {
             for (let w = upTo; w >= 1; w--) {
-                if (d.weeks[w]?.weight > 0) return d.weeks[w].weight;
+                if (data.weeks?.[w]?.weight > 0) return data.weeks[w].weight;
             }
             return 168;
         }
 
         const targetSteps = w => Math.round(1575000 / w);
 
-        function stats() {
-            const d = load();
-            const entries = Object.entries(d.weeks || {}).map(([w,v])=>({week:+w,...v})).filter(e=>e.weight>0);
-            if (!entries.length) return { lbsLost:0, latestWeight:168 };
-            const latest = entries.sort((a,b)=>b.week-a.week)[0];
-            return { lbsLost: Math.max(0, 168-latest.weight), latestWeight: latest.weight };
+        function globalStats(data) {
+            const entries = Object.entries(data.weeks || {}).map(([w,v]) => ({week:+w,...v})).filter(e => e.weight > 0);
+            if (!entries.length) return { lbsLost: 0, latestWeight: 168 };
+            const latest = entries.sort((a,b) => b.week - a.week)[0];
+            return { lbsLost: Math.max(0, 168 - latest.weight), latestWeight: latest.weight };
         }
 
         function ringSVG(pct, label, isCurrent) {
@@ -308,32 +263,23 @@
             </svg>`;
         }
 
-        function render() {
-            const card    = document.getElementById('card');
+        async function render() {
+            const card = document.getElementById('card');
+
+            let data = { weeks: {} };
+            try {
+                const r = await fetch(LOG_URL + '?t=' + Date.now());
+                data = await r.json();
+            } catch(e) {}
+
             const weekNum = getCurrentWeek();
-            const data    = load();
-            const { lbsLost, latestWeight } = stats();
-            const lbsToGo = Math.max(0, latestWeight - 150);
+            const { lbsLost, latestWeight } = globalStats(data);
+            const lbsToGo    = Math.max(0, latestWeight - 150);
             const weeksToGoal = Math.ceil(lbsToGo / 0.75);
 
-            if (weekNum === 0) {
-                const days = Math.ceil((PLAN_START - new Date()) / (24*60*60*1000));
-                card.innerHTML = `
-                    <div class="header">
-                        <div class="title">Walking Dashboard</div>
-                        <div class="week-badge">Starting Jan 1</div>
-                    </div>
-                    <div class="prelaunch">
-                        <div class="cd-num">${days}</div>
-                        <div class="cd-sub">days until launch</div>
-                        <div class="cd-hint">Jan 1, 2027 &nbsp;·&nbsp; 168 → 150 lbs &nbsp;·&nbsp; 9,375 steps / day</div>
-                    </div>`;
-                return;
-            }
-
-            const { s: ws, e: we } = getWeekDates(weekNum);
+            const { s: ws, e: we } = getWeekDates(Math.max(weekNum, 1));
             const thisWeek = (data.weeks || {})[weekNum] || {};
-            const weight   = lastWeight(weekNum);
+            const weight   = lastWeight(data, weekNum);
             const target   = targetSteps(weight);
 
             let badge;
@@ -342,7 +288,7 @@
                     ? `<span class="badge b-on">On track ✓</span>`
                     : `<span class="badge b-low">Below target</span>`;
             } else {
-                badge = `<span class="badge b-nil">Log to see</span>`;
+                badge = `<span class="badge b-nil">Not logged</span>`;
             }
 
             const startR = Math.max(1, weekNum - 7);
@@ -350,7 +296,7 @@
             for (let w = startR; w <= Math.min(weekNum + 1, TOTAL_WEEKS); w++) {
                 const wd = (data.weeks||{})[w];
                 let pct = null;
-                if (wd?.steps > 0) pct = (wd.steps / targetSteps(wd.weight || lastWeight(w))) * 100;
+                if (wd?.steps > 0) pct = (wd.steps / targetSteps(wd.weight || lastWeight(data, w))) * 100;
                 rings += ringSVG(pct, `Wk ${w}`, w === weekNum);
             }
             rings += '</div>';
@@ -358,41 +304,48 @@
             const chartData = [];
             for (let w = 1; w <= weekNum; w++) {
                 const wd = (data.weeks||{})[w];
-                if (wd?.steps > 0) chartData.push({ week:w, steps:wd.steps, target:targetSteps(wd.weight||lastWeight(w)) });
+                if (wd?.steps > 0) chartData.push({ week:w, steps:wd.steps, target:targetSteps(wd.weight||lastWeight(data,w)) });
+            }
+
+            let leftContent;
+            if (thisWeek.steps > 0) {
+                leftContent = `
+                    <div class="logged-stat">
+                        <span class="logged-n">${(thisWeek.weight || weight).toFixed(1)}</span>
+                        <span class="logged-u">lbs</span>
+                    </div>
+                    <div class="logged-stat">
+                        <span class="logged-n">${thisWeek.steps.toLocaleString()}</span>
+                        <span class="logged-u">steps/day</span>
+                    </div>
+                    ${thisWeek.miles ? `<div class="logged-stat"><span class="logged-n">${(+thisWeek.miles).toFixed(2)}</span><span class="logged-u">mi</span></div>` : ''}
+                    <div class="target-row">
+                        <div class="target-txt">Target ${target.toLocaleString()}</div>
+                        ${badge}
+                    </div>`;
+            } else {
+                leftContent = `
+                    <div class="no-log-msg">Not logged yet</div>
+                    <div class="no-log-hint">Tell Libby your steps</div>
+                    <div class="target-row">
+                        <div class="target-txt">Target ${target.toLocaleString()}</div>
+                        ${badge}
+                    </div>`;
             }
 
             card.innerHTML = `
                 <div class="header">
                     <div class="title">Walking Dashboard</div>
-                    <div class="header-right">
-                        <div class="week-badge">Wk ${weekNum} &nbsp;·&nbsp; ${ds(ws)}–${ds(we)}</div>
-                        <button class="save-btn" id="saveBtn" onclick="handleSave()">Save →</button>
-                    </div>
+                    <div class="week-badge">Wk ${weekNum} &nbsp;·&nbsp; ${ds(ws)}–${ds(we)}</div>
                 </div>
 
                 <div class="rings-wrap">${rings}</div>
 
                 <div class="middle">
                     <div class="panel">
-                        <div class="panel-lbl">Log this week</div>
-                        <div class="input-wrap">
-                            <input class="inp" id="wt" type="number" step="0.1"
-                                min="100" max="400" placeholder="168"
-                                value="${thisWeek.weight || ''}">
-                            <span class="inp-unit">lbs</span>
-                        </div>
-                        <div class="input-wrap">
-                            <input class="inp" id="st" type="number" step="100"
-                                placeholder="${target.toLocaleString()}"
-                                value="${thisWeek.steps || ''}">
-                            <span class="inp-unit">steps/day</span>
-                        </div>
-                        <div class="target-row">
-                            <div class="target-txt">Target ${target.toLocaleString()}</div>
-                            ${badge}
-                        </div>
+                        <div class="panel-lbl">This week</div>
+                        ${leftContent}
                     </div>
-
                     <div class="progress-panel">
                         <div class="panel-lbl sage">Progress</div>
                         <div class="stat">
@@ -414,16 +367,6 @@
                     <div class="chart-lbl">Steps trend</div>
                     <div class="chart-wrap">${chartSVG(chartData)}</div>
                 </div>`;
-        }
-
-        function handleSave() {
-            const w = document.getElementById('wt')?.value;
-            const s = document.getElementById('st')?.value;
-            if (!w || !s) return;
-            saveWeek(getCurrentWeek(), w, s);
-            const btn = document.getElementById('saveBtn');
-            if (btn) { btn.textContent = 'Saved ✓'; btn.classList.add('saved'); }
-            setTimeout(render, 700);
         }
 
         render();
