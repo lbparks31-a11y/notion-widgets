@@ -144,56 +144,18 @@
             font-size: 7px; color: #7a9870;
         }
 
-        /* Entry form */
-        .entry-row {
+        .footer {
             display: flex;
             align-items: center;
-            gap: 6px;
             padding-top: 8px;
             border-top: 1px solid rgba(107,76,42,0.1);
             flex-shrink: 0;
         }
-        .entry-lbl {
+        .footer-txt {
             font-family: 'Courier New', monospace;
-            font-size: 9px; font-weight: 700;
-            letter-spacing: 1px; text-transform: uppercase;
-            color: #c4a06a; flex-shrink: 0;
+            font-size: 8px; color: rgba(196,160,106,0.55);
+            letter-spacing: 0.3px;
         }
-        .entry-input {
-            flex: 1;
-            background: rgba(107,76,42,0.07);
-            border: 1px solid rgba(107,76,42,0.2);
-            border-radius: 8px;
-            padding: 5px 8px;
-            font-family: 'Courier New', monospace;
-            font-size: 11px; color: #6b4c2a;
-            outline: none;
-        }
-        .entry-input:focus {
-            border-color: rgba(107,76,42,0.45);
-            background: rgba(107,76,42,0.1);
-        }
-        .entry-input::placeholder { color: rgba(196,160,106,0.5); }
-        .mi-input { width: 58px; flex: none; }
-        .log-btn {
-            background: #6b4c2a;
-            border: none; border-radius: 8px;
-            padding: 5px 11px;
-            font-family: 'Courier New', monospace;
-            font-size: 10px; font-weight: 700;
-            letter-spacing: 0.5px;
-            color: #f5ede0; cursor: pointer;
-            flex-shrink: 0;
-            transition: opacity 0.15s;
-        }
-        .log-btn:hover  { opacity: 0.78; }
-        .log-btn:disabled { opacity: 0.35; cursor: default; }
-        .log-status {
-            font-family: 'Courier New', monospace;
-            font-size: 9px; flex-shrink: 0;
-        }
-        .log-status.ok  { color: #5a7848; }
-        .log-status.err { color: #8b3c3c; }
     </style>
 </head>
 <body>
@@ -203,8 +165,7 @@
 
     <script>
         // ── Config ────────────────────────────────────────────────────────────
-        const LOG_URL    = 'https://lbparks31-a11y.github.io/notion-widgets/walking_log.json';
-        const WORKER_URL = 'https://lb-widget-sync.PLACEHOLDER.workers.dev';
+        const LOG_URL = 'https://lbparks31-a11y.github.io/notion-widgets/walking_log.json';
         const PLAN_START  = new Date(2026, 11, 26); // Dec 26 2026
         const TOTAL_WEEKS = 25;
         const START_WEIGHT = 168;
@@ -334,53 +295,9 @@
                     </div>
                 </div>
 
-                <div class="entry-row">
-                    <span class="entry-lbl">Today</span>
-                    <input class="entry-input" id="inp-steps" type="number" placeholder="steps" min="0" max="99999">
-                    <input class="entry-input mi-input" id="inp-miles" type="number" placeholder="mi" min="0" step="0.01">
-                    <button class="log-btn" id="log-btn" onclick="logToday()">+ Log</button>
-                    <span class="log-status" id="log-status"></span>
+                <div class="footer">
+                    <span class="footer-txt">Log steps in Notion or tell Libby · syncs every 30 min</span>
                 </div>`;
-        }
-
-        async function logToday() {
-            const stepsEl = document.getElementById('inp-steps');
-            const milesEl = document.getElementById('inp-miles');
-            const btn     = document.getElementById('log-btn');
-            const status  = document.getElementById('log-status');
-            const steps   = stepsEl.value.trim();
-            const miles   = milesEl.value.trim();
-            if (!steps) { stepsEl.focus(); return; }
-
-            btn.disabled = true;
-            status.className = 'log-status';
-            status.textContent = 'Saving…';
-
-            try {
-                const r = await fetch(WORKER_URL + '/log-steps', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        date:  todayKey(),
-                        steps: parseInt(steps),
-                        ...(miles ? { miles: parseFloat(miles) } : {}),
-                    }),
-                });
-                const json = await r.json();
-                if (json.ok) {
-                    status.className = 'log-status ok';
-                    status.textContent = '✓ Saved';
-                    stepsEl.value = '';
-                    milesEl.value = '';
-                    setTimeout(() => { status.textContent = ''; loadAndRender(); }, 2500);
-                } else {
-                    throw new Error('not ok');
-                }
-            } catch {
-                status.className = 'log-status err';
-                status.textContent = 'Error';
-                btn.disabled = false;
-            }
         }
 
         async function loadAndRender() {
