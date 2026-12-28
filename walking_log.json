@@ -1,11 +1,20 @@
 {
-  "last_sync": "2026-12-26T20:00:00",
-  "weeks": {
-    "1": {
-      "weight": 168,
+  "last_sync": "2026-12-27T20:00:00",
+  "start_date": "2026-12-26",
+  "current_weight": 168,
+  "goal_weight": 150,
+  "days": {
+    "2026-12-26": {
       "steps": 6027,
       "miles": 2.87,
+      "weight": 168,
+      "notes": "Nordic Track — 60 min",
       "at": "2026-12-26T20:00:00"
+    },
+    "2026-12-27": {
+      "steps": 3500,
+      "notes": "Shopping — Scheels + Target",
+      "at": "2026-12-27T20:00:00"
     }
   }
 }

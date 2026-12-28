@@ -1,0 +1,7 @@
+name = "lb-widget-sync"
+main = "worker.js"
+compatibility_date = "2024-09-23"
+
+# Secrets (set via CLI after deploy):
+#   npx wrangler secret put NOTION_TOKEN
+#   npx wrangler secret put GITHUB_TOKEN

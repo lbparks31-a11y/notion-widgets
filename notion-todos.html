@@ -59,11 +59,12 @@
             padding: 8px 4px;
             cursor: pointer;
             border-radius: 8px;
-            transition: background 0.15s;
+            transition: background 0.15s, opacity 0.2s;
             user-select: none;
         }
 
         .todo-item:hover { background: rgba(0,0,0,0.04); }
+        .todo-item.completing { opacity: 0.35; pointer-events: none; }
 
         .check-wrap {
             flex-shrink: 0;
@@ -77,16 +78,14 @@
         .todo-text {
             font-size: 12.5px;
             line-height: 1.5;
-            transition: color 0.2s, opacity 0.2s;
         }
 
         .col-beige .todo-text { color: #6b4c2a; }
         .col-sage  .todo-text { color: #3a5828; }
         .col-rose  .todo-text { color: #5a3838; }
 
-        .todo-item.done .todo-text {
+        .todo-item.completing .todo-text {
             text-decoration: line-through;
-            opacity: 0.38;
         }
 
         .empty-state {
@@ -104,61 +103,31 @@
 <body id="app"></body>
 
 <script>
+    // ── Config ────────────────────────────────────────────────────────────────
+    const WORKER_URL = 'https://lb-widget-sync.PLACEHOLDER.workers.dev';
+
+    // ── SVG icons ─────────────────────────────────────────────────────────────
     const CIRCLE = {
-        beige: `<svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="9" cy="9" r="7.5" stroke="#c4a06a" stroke-width="1.5"/></svg>`,
-        sage:  `<svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="9" cy="9" r="7.5" stroke="#7a9870" stroke-width="1.5"/></svg>`,
-        rose:  `<svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="9" cy="9" r="7.5" stroke="#c4a0a0" stroke-width="1.5"/></svg>`,
+        beige: `<svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="7.5" stroke="#c4a06a" stroke-width="1.5"/></svg>`,
+        sage:  `<svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="7.5" stroke="#7a9870" stroke-width="1.5"/></svg>`,
+        rose:  `<svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="7.5" stroke="#c4a0a0" stroke-width="1.5"/></svg>`,
     };
-
     const CHECK = {
-        beige: `<svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="9" cy="9" r="9" fill="#c4a06a"/><polyline points="5,9 8,12 13,6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-        sage:  `<svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="9" cy="9" r="9" fill="#7a9870"/><polyline points="5,9 8,12 13,6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-        rose:  `<svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="9" cy="9" r="9" fill="#c4a0a0"/><polyline points="5,9 8,12 13,6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        beige: `<svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="9" fill="#c4a06a"/><polyline points="5,9 8,12 13,6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        sage:  `<svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="9" fill="#7a9870"/><polyline points="5,9 8,12 13,6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        rose:  `<svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="9" fill="#c4a0a0"/><polyline points="5,9 8,12 13,6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     };
 
-    const LS_KEY  = 'lb-todos-checked';
-    const ONE_DAY = 24 * 60 * 60 * 1000;
+    // ── State ─────────────────────────────────────────────────────────────────
     let DATA = null;
+    const COMPLETING = new Set(); // page IDs being marked done (optimistic)
 
-    function getChecked() {
-        try {
-            const raw = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
-            // Migrate old boolean format → timestamp so existing checked items don't vanish
-            let dirty = false;
-            for (const id in raw) {
-                if (raw[id] === true) { raw[id] = Date.now(); dirty = true; }
-            }
-            if (dirty) localStorage.setItem(LS_KEY, JSON.stringify(raw));
-            return raw;
-        } catch { return {}; }
-    }
-
-    function setChecked(id, nowDone) {
-        const state = getChecked();
-        if (nowDone) { state[id] = Date.now(); } else { delete state[id]; }
-        localStorage.setItem(LS_KEY, JSON.stringify(state));
-    }
-
-    function purgeExpired() {
-        const state = getChecked();
-        let changed = false;
-        for (const id in state) {
-            if (Date.now() - state[id] > ONE_DAY) { delete state[id]; changed = true; }
-        }
-        if (changed) localStorage.setItem(LS_KEY, JSON.stringify(state));
-    }
-
+    // ── Render ────────────────────────────────────────────────────────────────
     function renderList(col, cat) {
-        const checked = getChecked();
-        const list    = col.querySelector('.todos');
+        const list = col.querySelector('.todos');
         list.innerHTML = '';
 
-        const todos  = cat.todos || [];
-        // Drop items checked more than 24 hours ago
-        const active = todos.filter(t => {
-            const ts = checked[t.id];
-            return !ts || (Date.now() - ts < ONE_DAY);
-        });
+        const active = (cat.todos || []).filter(t => !COMPLETING.has(t.id));
 
         if (active.length === 0) {
             const empty = document.createElement('div');
@@ -168,23 +137,15 @@
             return;
         }
 
-        // Unchecked first (preserve original order), checked items sink to bottom
-        const sorted = [...active].sort((a, b) => {
-            const aDone = !!checked[a.id];
-            const bDone = !!checked[b.id];
-            if (aDone === bDone) return 0;
-            return aDone ? 1 : -1;
-        });
-
-        sorted.forEach(todo => {
-            const isDone = !!checked[todo.id];
+        active.forEach(todo => {
+            const isCompleting = COMPLETING.has(todo.id);
 
             const item = document.createElement('div');
-            item.className = 'todo-item' + (isDone ? ' done' : '');
+            item.className = 'todo-item' + (isCompleting ? ' completing' : '');
 
             const checkWrap = document.createElement('div');
             checkWrap.className = 'check-wrap';
-            checkWrap.innerHTML = isDone ? CHECK[cat.color] : CIRCLE[cat.color];
+            checkWrap.innerHTML = isCompleting ? CHECK[cat.color] : CIRCLE[cat.color];
 
             const text = document.createElement('span');
             text.className = 'todo-text';
@@ -193,10 +154,7 @@
             item.appendChild(checkWrap);
             item.appendChild(text);
 
-            item.addEventListener('click', () => {
-                setChecked(todo.id, !isDone);
-                renderList(col, cat);
-            });
+            item.addEventListener('click', () => completeTodo(todo, cat, col));
 
             list.appendChild(item);
         });
@@ -205,6 +163,7 @@
     function buildCol(cat) {
         const col = document.createElement('div');
         col.className = `col col-${cat.color}`;
+        col.dataset.catId = cat.id;
 
         const label = document.createElement('div');
         label.className = 'section-label';
@@ -219,25 +178,48 @@
         return col;
     }
 
-    fetch('todos.json?t=' + Date.now())
-        .then(r => r.json())
-        .then(data => {
-            DATA = data;
-            purgeExpired();
-            const app = document.getElementById('app');
-            data.categories.forEach(cat => app.appendChild(buildCol(cat)));
+    // ── Complete a to-do ──────────────────────────────────────────────────────
+    async function completeTodo(todo, cat, col) {
+        COMPLETING.add(todo.id);
+        renderList(col, cat); // optimistic: fade it out
 
-            // Every minute: drop newly-expired items and refresh all columns
-            setInterval(() => {
-                purgeExpired();
-                document.querySelectorAll('#app .col').forEach((col, i) => {
-                    if (DATA.categories[i]) renderList(col, DATA.categories[i]);
-                });
-            }, 60_000);
-        })
-        .catch(() => {
+        try {
+            await fetch(WORKER_URL + '/complete-todo', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pageId: todo.id }),
+            });
+            // Worker updated todos.json — re-fetch after a beat
+            setTimeout(loadAndRender, 2500);
+        } catch {
+            // Network error — restore
+            COMPLETING.delete(todo.id);
+            renderList(col, cat);
+        }
+    }
+
+    // ── Load data ─────────────────────────────────────────────────────────────
+    async function loadAndRender() {
+        try {
+            const r = await fetch('todos.json?t=' + Date.now());
+            DATA = await r.json();
+            const app = document.getElementById('app');
+
+            // If columns already exist, update in place; otherwise build fresh
+            const existing = app.querySelectorAll('.col');
+            if (existing.length === DATA.categories.length) {
+                DATA.categories.forEach((cat, i) => renderList(existing[i], cat));
+            } else {
+                app.innerHTML = '';
+                DATA.categories.forEach(cat => app.appendChild(buildCol(cat)));
+            }
+        } catch {
             document.getElementById('app').innerHTML =
                 '<div style="padding:20px;font-size:12px;color:#c4a06a;">Could not load todos</div>';
-        });
+        }
+    }
+
+    loadAndRender();
+    setInterval(loadAndRender, 5 * 60 * 1000); // re-sync every 5 min
 </script>
 </html>
