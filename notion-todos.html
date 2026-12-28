@@ -3,223 +3,223 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>To-Dos</title>
+    <title>Scratch Pad</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             background: transparent;
-            display: flex;
-            align-items: stretch;
             height: 100vh;
-            padding: 12px;
-            gap: 10px;
-        }
-
-        .col {
-            flex: 1;
-            border-radius: 20px;
-            overflow: hidden;
             display: flex;
             flex-direction: column;
+            padding: 12px;
         }
 
-        .col-beige { background: #f5ede0; border: 1px solid rgba(107,76,42,0.15); }
-        .col-sage  { background: #d4e0c8; border: 1px solid rgba(58,88,40,0.15); }
-        .col-rose  { background: #f0d9d9; border: 1px solid rgba(139,60,60,0.15); }
+        .card {
+            flex: 1;
+            background: #f5ede0;
+            border-radius: 20px;
+            border: 1px solid rgba(107,76,42,0.15);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
 
-        .section-label {
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 14px;
-            font-weight: 700;
-            letter-spacing: 2.5px;
-            text-transform: uppercase;
-            padding: 14px 16px 10px;
-            border-bottom: 1px solid;
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px 10px;
+            border-bottom: 1px solid rgba(107,76,42,0.15);
             flex-shrink: 0;
         }
-
-        .col-beige .section-label { color: #8b6030; border-color: rgba(107,76,42,0.22); }
-        .col-sage  .section-label { color: #4a6838; border-color: rgba(58,88,44,0.22);  }
-        .col-rose  .section-label { color: #8b5858; border-color: rgba(160,100,100,0.3); }
-
-        .todos {
-            flex: 1;
-            overflow-y: auto;
-            padding: 8px 12px 14px;
-            display: flex;
-            flex-direction: column;
+        .title {
+            font-family: 'Courier New', monospace;
+            font-size: 13px; font-weight: 700;
+            letter-spacing: 2.5px; text-transform: uppercase;
+            color: #6b4c2a;
+        }
+        .count {
+            font-family: 'Courier New', monospace;
+            font-size: 9px; color: #c4a06a;
         }
 
-        .todo-item {
+        /* Add row */
+        .add-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-bottom: 1px solid rgba(107,76,42,0.1);
+            flex-shrink: 0;
+        }
+        .add-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-size: 13px;
+            color: #6b4c2a;
+        }
+        .add-input::placeholder { color: rgba(196,160,106,0.55); }
+        .add-btn {
+            width: 22px; height: 22px;
+            background: rgba(107,76,42,0.12);
+            border: none; border-radius: 50%;
+            cursor: pointer;
+            font-size: 16px; line-height: 1;
+            color: #8b6030;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            transition: background 0.15s;
+        }
+        .add-btn:hover { background: rgba(107,76,42,0.22); }
+
+        /* List */
+        .list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 6px 12px 14px;
+        }
+        .list::-webkit-scrollbar { width: 4px; }
+        .list::-webkit-scrollbar-thumb { background: rgba(107,76,42,0.15); border-radius: 2px; }
+
+        .item {
             display: flex;
             align-items: flex-start;
             gap: 10px;
-            padding: 8px 4px;
-            cursor: pointer;
+            padding: 7px 4px;
             border-radius: 8px;
-            transition: background 0.15s, opacity 0.2s;
+            cursor: pointer;
+            transition: background 0.12s, opacity 0.3s;
             user-select: none;
         }
+        .item:hover { background: rgba(107,76,42,0.05); }
+        .item.done {
+            opacity: 0;
+            pointer-events: none;
+        }
 
-        .todo-item:hover { background: rgba(0,0,0,0.04); }
-        .todo-item.completing { opacity: 0.35; pointer-events: none; }
-
-        .check-wrap {
+        .check {
             flex-shrink: 0;
-            width: 17px;
-            height: 17px;
+            width: 17px; height: 17px;
             margin-top: 2px;
         }
+        .check svg { width: 100%; height: 100%; }
 
-        .check-wrap svg { width: 100%; height: 100%; }
-
-        .todo-text {
-            font-size: 12.5px;
+        .item-text {
+            font-size: 13px;
             line-height: 1.5;
+            color: #6b4c2a;
+            transition: text-decoration 0.15s;
+            word-break: break-word;
         }
 
-        .col-beige .todo-text { color: #6b4c2a; }
-        .col-sage  .todo-text { color: #3a5828; }
-        .col-rose  .todo-text { color: #5a3838; }
-
-        .todo-item.completing .todo-text {
-            text-decoration: line-through;
-        }
-
-        .empty-state {
-            font-size: 11px;
-            font-style: italic;
-            padding: 14px 4px;
+        .empty {
+            padding: 24px 8px;
             text-align: center;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            color: rgba(196,160,106,0.5);
+            font-style: italic;
         }
-
-        .col-beige .empty-state { color: #c4a06a; }
-        .col-sage  .empty-state { color: #7a9870; }
-        .col-rose  .empty-state { color: #c4a0a0; }
     </style>
 </head>
-<body id="app"></body>
+<body>
+    <div class="card">
+        <div class="header">
+            <div class="title">Scratch Pad</div>
+            <div class="count" id="count"></div>
+        </div>
+        <div class="add-row">
+            <input class="add-input" id="add-input" type="text" placeholder="Add something…" autocomplete="off">
+            <button class="add-btn" onclick="addItem()">+</button>
+        </div>
+        <div class="list" id="list"></div>
+    </div>
 
-<script>
-    // ── Config ────────────────────────────────────────────────────────────────
-    const WORKER_URL = 'https://lb-widget-sync.PLACEHOLDER.workers.dev';
+    <script>
+        const LS_KEY = 'lb-scratch-items';
 
-    // ── SVG icons ─────────────────────────────────────────────────────────────
-    const CIRCLE = {
-        beige: `<svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="7.5" stroke="#c4a06a" stroke-width="1.5"/></svg>`,
-        sage:  `<svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="7.5" stroke="#7a9870" stroke-width="1.5"/></svg>`,
-        rose:  `<svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="7.5" stroke="#c4a0a0" stroke-width="1.5"/></svg>`,
-    };
-    const CHECK = {
-        beige: `<svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="9" fill="#c4a06a"/><polyline points="5,9 8,12 13,6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-        sage:  `<svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="9" fill="#7a9870"/><polyline points="5,9 8,12 13,6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-        rose:  `<svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="9" fill="#c4a0a0"/><polyline points="5,9 8,12 13,6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-    };
+        const CIRCLE = `<svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="7.5" stroke="#c4a06a" stroke-width="1.5"/></svg>`;
+        const CHECK  = `<svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="9" fill="#c4a06a"/><polyline points="5,9 8,12 13,6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-    // ── State ─────────────────────────────────────────────────────────────────
-    let DATA = null;
-    const COMPLETING = new Set(); // page IDs being marked done (optimistic)
-
-    // ── Render ────────────────────────────────────────────────────────────────
-    function renderList(col, cat) {
-        const list = col.querySelector('.todos');
-        list.innerHTML = '';
-
-        const active = (cat.todos || []).filter(t => !COMPLETING.has(t.id));
-
-        if (active.length === 0) {
-            const empty = document.createElement('div');
-            empty.className = 'empty-state';
-            empty.textContent = 'All clear ✓';
-            list.appendChild(empty);
-            return;
+        function load() {
+            try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); }
+            catch { return []; }
         }
 
-        active.forEach(todo => {
-            const isCompleting = COMPLETING.has(todo.id);
-
-            const item = document.createElement('div');
-            item.className = 'todo-item' + (isCompleting ? ' completing' : '');
-
-            const checkWrap = document.createElement('div');
-            checkWrap.className = 'check-wrap';
-            checkWrap.innerHTML = isCompleting ? CHECK[cat.color] : CIRCLE[cat.color];
-
-            const text = document.createElement('span');
-            text.className = 'todo-text';
-            text.textContent = todo.text;
-
-            item.appendChild(checkWrap);
-            item.appendChild(text);
-
-            item.addEventListener('click', () => completeTodo(todo, cat, col));
-
-            list.appendChild(item);
-        });
-    }
-
-    function buildCol(cat) {
-        const col = document.createElement('div');
-        col.className = `col col-${cat.color}`;
-        col.dataset.catId = cat.id;
-
-        const label = document.createElement('div');
-        label.className = 'section-label';
-        label.textContent = cat.label;
-        col.appendChild(label);
-
-        const list = document.createElement('div');
-        list.className = 'todos';
-        col.appendChild(list);
-
-        renderList(col, cat);
-        return col;
-    }
-
-    // ── Complete a to-do ──────────────────────────────────────────────────────
-    async function completeTodo(todo, cat, col) {
-        COMPLETING.add(todo.id);
-        renderList(col, cat); // optimistic: fade it out
-
-        try {
-            await fetch(WORKER_URL + '/complete-todo', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ pageId: todo.id }),
-            });
-            // Worker updated todos.json — re-fetch after a beat
-            setTimeout(loadAndRender, 2500);
-        } catch {
-            // Network error — restore
-            COMPLETING.delete(todo.id);
-            renderList(col, cat);
+        function save(items) {
+            localStorage.setItem(LS_KEY, JSON.stringify(items));
         }
-    }
 
-    // ── Load data ─────────────────────────────────────────────────────────────
-    async function loadAndRender() {
-        try {
-            const r = await fetch('todos.json?t=' + Date.now());
-            DATA = await r.json();
-            const app = document.getElementById('app');
+        function render() {
+            const items = load();
+            const list  = document.getElementById('list');
+            const count = document.getElementById('count');
 
-            // If columns already exist, update in place; otherwise build fresh
-            const existing = app.querySelectorAll('.col');
-            if (existing.length === DATA.categories.length) {
-                DATA.categories.forEach((cat, i) => renderList(existing[i], cat));
-            } else {
-                app.innerHTML = '';
-                DATA.categories.forEach(cat => app.appendChild(buildCol(cat)));
+            count.textContent = items.length > 0 ? `${items.length} item${items.length !== 1 ? 's' : ''}` : '';
+
+            if (items.length === 0) {
+                list.innerHTML = '<div class="empty">Nothing here yet</div>';
+                return;
             }
-        } catch {
-            document.getElementById('app').innerHTML =
-                '<div style="padding:20px;font-size:12px;color:#c4a06a;">Could not load todos</div>';
-        }
-    }
 
-    loadAndRender();
-    setInterval(loadAndRender, 5 * 60 * 1000); // re-sync every 5 min
-</script>
+            list.innerHTML = '';
+            items.forEach((item, idx) => {
+                const div = document.createElement('div');
+                div.className = 'item';
+                div.innerHTML = `
+                    <div class="check">${CIRCLE}</div>
+                    <span class="item-text">${escHtml(item.text)}</span>`;
+
+                div.addEventListener('click', () => checkOff(idx));
+                list.appendChild(div);
+            });
+        }
+
+        function checkOff(idx) {
+            const list  = document.getElementById('list');
+            const nodes = list.querySelectorAll('.item');
+            const node  = nodes[idx];
+            if (!node) return;
+
+            // Show check, fade out
+            node.querySelector('.check').innerHTML = CHECK;
+            node.style.textDecoration = 'line-through';
+            node.style.opacity = '0';
+
+            setTimeout(() => {
+                const items = load();
+                items.splice(idx, 1);
+                save(items);
+                render();
+            }, 300);
+        }
+
+        function addItem() {
+            const input = document.getElementById('add-input');
+            const text  = input.value.trim();
+            if (!text) return;
+            const items = load();
+            items.unshift({ id: Date.now(), text });
+            save(items);
+            input.value = '';
+            render();
+        }
+
+        function escHtml(s) {
+            return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+
+        // Enter to add
+        document.getElementById('add-input').addEventListener('keydown', e => {
+            if (e.key === 'Enter') addItem();
+        });
+
+        render();
+    </script>
+</body>
 </html>
