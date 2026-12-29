@@ -46,7 +46,6 @@
             font-size: 9px; color: #c4a06a;
         }
 
-        /* Body: day list + stats side-by-side */
         .body-grid {
             flex: 1;
             display: grid;
@@ -57,7 +56,6 @@
             overflow: hidden;
         }
 
-        /* Day list */
         .day-list {
             display: flex;
             flex-direction: column;
@@ -71,9 +69,8 @@
             padding: 5px 6px;
             border-radius: 8px;
         }
-        .day-row.today {
-            background: rgba(107,76,42,0.07);
-        }
+        .day-row.today { background: rgba(107,76,42,0.07); }
+
         .day-name {
             font-family: 'Courier New', monospace;
             font-size: 9px; font-weight: 700;
@@ -111,7 +108,6 @@
             width: 30px; flex-shrink: 0;
         }
 
-        /* Stats panel */
         .stats-panel {
             background: rgba(212,224,200,0.55);
             border-radius: 12px;
@@ -135,10 +131,7 @@
             font-size: 7px; color: #7a9870;
         }
         .sp-row { display: flex; align-items: baseline; gap: 3px; }
-        .sp-divider {
-            border: none;
-            border-top: 1px solid rgba(58,88,40,0.15);
-        }
+        .sp-divider { border: none; border-top: 1px solid rgba(58,88,40,0.15); }
         .sp-sub {
             font-family: 'Courier New', monospace;
             font-size: 7px; color: #7a9870;
@@ -164,12 +157,12 @@
     </div>
 
     <script>
-        // ── Config ────────────────────────────────────────────────────────────
-        const LOG_URL = 'https://lbparks31-a11y.github.io/notion-widgets/walking_log.json';
-        const PLAN_START  = new Date(2026, 11, 26); // Dec 26 2026
-        const TOTAL_WEEKS = 25;
-        const START_WEIGHT = 168;
-        const GOAL_WEIGHT  = 150;
+        // ── Data source ─────────────────────────────────────────────────────────
+        // After deploying the Cloudflare Worker, replace DATA_URL with:
+        //   https://lb-widget-sync.YOUR-CF-ACCOUNT.workers.dev/walking-data
+        // Find your account name after running: cd /tmp/notion-widgets/worker && wrangler deploy
+        // Until then, the widget reads the JSON file (Libby keeps it in sync).
+        const DATA_URL = 'https://lbparks31-a11y.github.io/notion-widgets/walking_log.json';
 
         const DAYS   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
         const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -177,64 +170,66 @@
         function dateKey(d) {
             return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
         }
-        function todayKey() { return dateKey(new Date()); }
-
-        function getCurrentWeek() {
-            const now = new Date();
-            if (now < PLAN_START) return 1;
-            return Math.min(Math.floor((now - PLAN_START) / (7 * 86400000)) + 1, TOTAL_WEEKS);
-        }
-
-        function weekDays(weekNum) {
-            const out = [];
-            for (let i = 0; i < 7; i++) {
-                const d = new Date(PLAN_START);
-                d.setDate(d.getDate() + (weekNum - 1) * 7 + i);
-                out.push(d);
-            }
-            return out;
-        }
-
-        function targetSteps(weight) {
-            return Math.round(1575000 / (weight || START_WEIGHT));
-        }
-
-        function latestWeight(daysData) {
-            const vals = Object.values(daysData).filter(e => e.weight).map(e => e.weight);
-            return vals.length ? Math.min(...vals.map((_, i, a) => a[a.length - 1 - i])) : START_WEIGHT;
-        }
 
         function render(data) {
-            const card   = document.getElementById('card');
-            const today  = new Date();
-            const todayStr = todayKey();
-            const weekNum  = getCurrentWeek();
-            const days     = weekDays(weekNum);
+            const card = document.getElementById('card');
+
+            // All plan parameters from JSON — never hardcoded here
+            const planStart    = data.start_date ? new Date(data.start_date + 'T00:00:00') : null;
+            const startWeight  = data.start_weight  || data.current_weight || 150;
+            const currentWeight = +(data.current_weight || startWeight);
+            const goalWeight   = +(data.goal_weight   || 150);
+
+            const target    = Math.round(1575000 / currentWeight);           // step target scales with weight
+            const lbsLost   = Math.max(0, +(startWeight - currentWeight).toFixed(1));
+            const lbsToGo   = Math.max(0, +(currentWeight - goalWeight).toFixed(1));
+            const weeksLeft  = Math.ceil(lbsToGo);                           // 1 lb/week pace
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const todayStr = dateKey(today);
             const daysData = data.days || {};
 
-            const weight = data.current_weight || latestWeight(daysData) || START_WEIGHT;
-            const target = targetSteps(weight);
+            // Week window: plan uses Fri–Thu weeks anchored to start_date.
+            // Before the plan starts, show a rolling 7-day window ending today.
+            let weekDays, weekLabel;
+            if (!planStart || today < planStart) {
+                weekDays = Array.from({length: 7}, (_, i) => {
+                    const d = new Date(today);
+                    d.setDate(today.getDate() - 6 + i);
+                    return d;
+                });
+                weekLabel = planStart
+                    ? `Starts ${MONTHS[planStart.getMonth()]} ${planStart.getDate()}`
+                    : 'Pre-plan';
+            } else {
+                const daysSinceStart = Math.floor((today - planStart) / 86400000);
+                const weekNum = Math.floor(daysSinceStart / 7) + 1;
+                const ws = new Date(planStart);
+                ws.setDate(planStart.getDate() + (weekNum - 1) * 7);
+                weekDays = Array.from({length: 7}, (_, i) => {
+                    const d = new Date(ws);
+                    d.setDate(ws.getDate() + i);
+                    return d;
+                });
+                weekLabel = `Week ${weekNum}`;
+            }
 
             // Week totals
             let weekSteps = 0;
-            days.forEach(d => {
+            weekDays.forEach(d => {
                 const e = daysData[dateKey(d)];
                 if (e?.steps) weekSteps += e.steps;
             });
             const weekGoal = target * 7;
-            const weekPct  = Math.min(Math.round((weekSteps / weekGoal) * 100), 100);
+            const weekPct  = weekGoal > 0 ? Math.min(Math.round((weekSteps / weekGoal) * 100), 100) : 0;
 
-            // Global progress
-            const lbsLost  = Math.max(0, START_WEIGHT - weight);
-            const lbsToGo  = Math.max(0, weight - GOAL_WEIGHT);
-            const wksToGoal = Math.ceil(lbsToGo / 0.75);
+            // Week date range badge
+            const ws0 = weekDays[0], we0 = weekDays[6];
+            const rangeLabel = `${MONTHS[ws0.getMonth()]} ${ws0.getDate()}–${MONTHS[we0.getMonth()]} ${we0.getDate()}`;
 
-            // Week date range label
-            const ws = days[0], we = days[6];
-            const rangeLabel = `${MONTHS[ws.getMonth()]} ${ws.getDate()}–${MONTHS[we.getMonth()]} ${we.getDate()}`;
-
-            // Build day rows
-            const dayRowsHtml = days.map(d => {
+            // Day rows
+            const dayRowsHtml = weekDays.map(d => {
                 const key     = dateKey(d);
                 const entry   = daysData[key] || {};
                 const isToday = key === todayStr;
@@ -260,7 +255,7 @@
             card.innerHTML = `
                 <div class="header">
                     <div class="title">Walking Log</div>
-                    <div class="week-badge">Week ${weekNum} &nbsp;·&nbsp; ${rangeLabel}</div>
+                    <div class="week-badge">${weekLabel} &nbsp;·&nbsp; ${rangeLabel}</div>
                 </div>
 
                 <div class="body-grid">
@@ -286,12 +281,12 @@
                         </div>
                         <div>
                             <div class="sp-row">
-                                <span class="sp-val">${lbsToGo.toFixed(0)}</span>
+                                <span class="sp-val">${lbsToGo.toFixed(1)}</span>
                                 <span class="sp-unit">to go</span>
                             </div>
                         </div>
-                        <div class="sp-sub">${weight} lbs</div>
-                        <div class="sp-sub">${wksToGoal} wks left</div>
+                        <div class="sp-sub">${currentWeight} lbs</div>
+                        <div class="sp-sub">${weeksLeft} wks left</div>
                     </div>
                 </div>
 
@@ -302,7 +297,7 @@
 
         async function loadAndRender() {
             try {
-                const r    = await fetch(LOG_URL + '?t=' + Date.now());
+                const r    = await fetch(DATA_URL + '?t=' + Date.now());
                 const data = await r.json();
                 render(data);
             } catch {

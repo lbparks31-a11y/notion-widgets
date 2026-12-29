@@ -1,12 +1,37 @@
+// lb-widget-sync Cloudflare Worker
+//
+// GET  /walking-data         → reads Daily Walking & Weight Log from Notion (no auth)
+// POST /complete-todo        → marks a Notion page Done + removes from todos.json (requires x-worker-secret)
+// POST /log-steps            → appends a walking entry to walking_log.json   (requires x-worker-secret)
+//
+// Secrets to set via `wrangler secret put`:
+//   NOTION_TOKEN    — Libby's Notion integration token
+//   GITHUB_TOKEN    — GitHub PAT with contents:write on lbparks31-a11y/notion-widgets
+//   WORKER_SECRET   — random string; include as x-worker-secret header on POST requests
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
-  'Content-Type': 'application/json',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, x-worker-secret',
 };
 
-const GITHUB_REPO = 'lbparks31-a11y/notion-widgets';
-const GITHUB_API  = 'https://api.github.com';
+const GITHUB_REPO    = 'lbparks31-a11y/notion-widgets';
+const GITHUB_API     = 'https://api.github.com';
+const WALKING_LOG_DB = '444154c0-da44-81d9-9ca4-d54b7e0f5acb';
+
+// Walking plan constants — only updated when the plan resets
+const PLAN_START_DATE = '2027-01-01';   // first official Fri–Thu week
+const START_WEIGHT    = 166.7;          // weight on 2026-12-29 when tracking began
+const GOAL_WEIGHT     = 150;
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function jsonResp(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...CORS, 'Content-Type': 'application/json' },
+  });
+}
 
 async function ghGet(path, token) {
   const r = await fetch(`${GITHUB_API}/repos/${GITHUB_REPO}/contents/${path}`, {
@@ -42,22 +67,108 @@ function decodeGhContent(raw) {
   return decodeURIComponent(escape(atob(raw.replace(/\n/g, ''))));
 }
 
+// All POST endpoints require the shared secret in x-worker-secret.
+// Returns a 401 Response if auth fails, null if ok.
+function requireSecret(request, env) {
+  const provided = request.headers.get('x-worker-secret');
+  if (!env.WORKER_SECRET || provided !== env.WORKER_SECRET) {
+    return jsonResp({ error: 'Unauthorized' }, 401);
+  }
+  return null;
+}
+
+// ── Main ──────────────────────────────────────────────────────────────────────
+
 export default {
   async fetch(request, env) {
-    if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
-    if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: CORS });
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { headers: CORS });
+    }
 
     const url = new URL(request.url);
+
+    // ── GET /walking-data ─────────────────────────────────────────────────────
+    // Read-only. Returns the full walking plan payload the widget needs.
+    // No auth required — data is non-sensitive fitness info.
+    if (request.method === 'GET' && url.pathname === '/walking-data') {
+      if (!env.NOTION_TOKEN) {
+        return jsonResp({ error: 'NOTION_TOKEN not configured' }, 503);
+      }
+
+      const nResp = await fetch(
+        `https://api.notion.com/v1/databases/${WALKING_LOG_DB}/query`,
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${env.NOTION_TOKEN}`,
+            'Notion-Version': '2022-06-28',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            sorts: [{ property: 'Date', direction: 'descending' }],
+            page_size: 60,
+          }),
+        },
+      );
+
+      if (!nResp.ok) {
+        const err = await nResp.text();
+        return jsonResp({ error: `Notion ${nResp.status}: ${err}` }, 502);
+      }
+
+      const nData = await nResp.json();
+      const days  = {};
+      let currentWeight = null;
+
+      for (const page of nData.results) {
+        const props   = page.properties;
+        const dateVal = props?.Date?.date?.start;
+        if (!dateVal) continue;
+
+        const steps  = props?.Steps?.number;
+        const miles  = props?.Miles?.number;
+        const weight = props?.Weight?.number;
+        const notes  = (props?.Notes?.rich_text || []).map(t => t.plain_text).join('');
+
+        const entry = {};
+        if (steps  != null) entry.steps  = steps;
+        if (miles  != null) entry.miles  = miles;
+        if (weight != null) {
+          entry.weight = weight;
+          // Results are sorted descending — first weight found is the most recent
+          if (currentWeight === null) currentWeight = weight;
+        }
+        if (notes) entry.notes = notes;
+
+        if (Object.keys(entry).length > 0) days[dateVal] = entry;
+      }
+
+      return jsonResp({
+        start_date:     PLAN_START_DATE,
+        start_weight:   START_WEIGHT,
+        current_weight: currentWeight ?? START_WEIGHT,
+        goal_weight:    GOAL_WEIGHT,
+        days,
+      });
+    }
+
+    // ── All other routes require POST + secret ────────────────────────────────
+    if (request.method !== 'POST') {
+      return jsonResp({ error: 'Method not allowed' }, 405);
+    }
+
+    const authErr = requireSecret(request, env);
+    if (authErr) return authErr;
+
     let body;
     try { body = await request.json(); }
-    catch { return new Response(JSON.stringify({ error: 'Bad JSON' }), { status: 400, headers: CORS }); }
+    catch { return jsonResp({ error: 'Bad JSON' }, 400); }
 
-    // ── Complete a to-do ─────────────────────────────────────────────────────
+    // ── POST /complete-todo ───────────────────────────────────────────────────
     if (url.pathname === '/complete-todo') {
       const { pageId } = body;
-      if (!pageId) return new Response(JSON.stringify({ error: 'pageId required' }), { status: 400, headers: CORS });
+      if (!pageId) return jsonResp({ error: 'pageId required' }, 400);
 
-      // 1. Mark done in Notion
       const nR = await fetch(`https://api.notion.com/v1/pages/${pageId}`, {
         method: 'PATCH',
         headers: {
@@ -69,11 +180,10 @@ export default {
       });
       if (!nR.ok) {
         const err = await nR.text();
-        return new Response(JSON.stringify({ error: `Notion error: ${err}` }), { status: 502, headers: CORS });
+        return jsonResp({ error: `Notion error: ${err}` }, 502);
       }
 
-      // 2. Remove from todos.json
-      const file = await ghGet('todos.json', env.GITHUB_TOKEN);
+      const file  = await ghGet('todos.json', env.GITHUB_TOKEN);
       const todos = JSON.parse(decodeGhContent(file.content));
       todos.categories = todos.categories.map(cat => ({
         ...cat,
@@ -82,13 +192,13 @@ export default {
       todos.last_sync = new Date().toISOString();
       await ghPut('todos.json', `complete todo ${pageId.slice(0, 8)}`, JSON.stringify(todos, null, 2), file.sha, env.GITHUB_TOKEN);
 
-      return new Response(JSON.stringify({ ok: true }), { headers: CORS });
+      return jsonResp({ ok: true });
     }
 
-    // ── Log steps ────────────────────────────────────────────────────────────
+    // ── POST /log-steps ───────────────────────────────────────────────────────
     if (url.pathname === '/log-steps') {
       const { date, steps, miles, weight, notes } = body;
-      if (!date || !steps) return new Response(JSON.stringify({ error: 'date and steps required' }), { status: 400, headers: CORS });
+      if (!date || !steps) return jsonResp({ error: 'date and steps required' }, 400);
 
       const file = await ghGet('walking_log.json', env.GITHUB_TOKEN);
       const log  = JSON.parse(decodeGhContent(file.content));
@@ -104,11 +214,17 @@ export default {
       if (weight) log.current_weight = parseFloat(weight);
       log.last_sync = new Date().toISOString();
 
-      await ghPut('walking_log.json', `log ${parseInt(steps).toLocaleString()} steps for ${date}`, JSON.stringify(log, null, 2), file.sha, env.GITHUB_TOKEN);
+      await ghPut(
+        'walking_log.json',
+        `log ${parseInt(steps).toLocaleString()} steps for ${date}`,
+        JSON.stringify(log, null, 2),
+        file.sha,
+        env.GITHUB_TOKEN,
+      );
 
-      return new Response(JSON.stringify({ ok: true }), { headers: CORS });
+      return jsonResp({ ok: true });
     }
 
-    return new Response(JSON.stringify({ error: 'Not found' }), { status: 404, headers: CORS });
+    return jsonResp({ error: 'Not found' }, 404);
   },
 };
