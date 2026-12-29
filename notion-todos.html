@@ -41,7 +41,6 @@
         .col-sage  .section-label { color: #4a6838; border-color: rgba(58,88,44,0.22); }
         .col-rose  .section-label { color: #8b5858; border-color: rgba(160,100,100,0.3); }
 
-        /* Add row */
         .add-row {
             display: flex;
             align-items: center;
@@ -83,7 +82,6 @@
         .col-sage  .add-btn:hover { background: rgba(58,88,44,0.22); }
         .col-rose  .add-btn:hover { background: rgba(160,100,100,0.22); }
 
-        /* List */
         .todos {
             flex: 1;
             overflow-y: auto;
@@ -125,6 +123,14 @@
 <body id="app"></body>
 
 <script>
+    // ── Config ────────────────────────────────────────────────────────────────
+    // After deploying the Cloudflare Worker, replace WORKER with:
+    //   https://lb-widget-sync.YOUR-CF-ACCOUNT.workers.dev
+    // To set your write secret on a new device: append ?secret=YOURVALUE to this
+    // widget's URL in Notion. The widget stores it and removes it from the URL.
+    const WORKER        = 'https://lb-widget-sync.YOUR-CF-ACCOUNT.workers.dev';
+    const WORKER_ACTIVE = !WORKER.includes('YOUR-CF-ACCOUNT');
+
     const COLS = [
         { id: 'home',     label: 'HOME',       color: 'beige' },
         { id: 'life',     label: 'Life Admin',  color: 'sage'  },
@@ -142,60 +148,200 @@
         rose:  `<svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="9" fill="#c4a0a0"/><polyline points="5,9 8,12 13,6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     };
 
-    function loadItems(colId) {
+    // ── Secret setup ──────────────────────────────────────────────────────────
+    // First load on a new device: add ?secret=YOURWORKER_SECRET to the widget URL.
+    // Widget stores it in localStorage and removes it from the URL bar.
+    (function () {
+        const p = new URLSearchParams(location.search);
+        const s = p.get('secret');
+        if (s) {
+            localStorage.setItem('lb-worker-secret', s);
+            p.delete('secret');
+            const q = p.toString();
+            history.replaceState(null, '', location.pathname + (q ? '?' + q : ''));
+        }
+    })();
+
+    function getSecret() {
+        return localStorage.getItem('lb-worker-secret') || '';
+    }
+
+    // ── State ─────────────────────────────────────────────────────────────────
+    // Worker mode: in-memory state mirrored from Notion; cached to localStorage.
+    // Legacy mode: reads/writes the old lb-todos-{col} localStorage keys.
+    const state = { home: [], life: [], seasonal: [] };
+
+    function saveCache() {
+        localStorage.setItem('lb-todos-cache', JSON.stringify(state));
+    }
+
+    function loadCache() {
+        try {
+            const c = JSON.parse(localStorage.getItem('lb-todos-cache') || 'null');
+            if (c?.home) {
+                state.home     = c.home     || [];
+                state.life     = c.life     || [];
+                state.seasonal = c.seasonal || [];
+            }
+        } catch {}
+    }
+
+    // Legacy keys — only used when WORKER_ACTIVE is false
+    function legacyLoad(colId) {
         try { return JSON.parse(localStorage.getItem('lb-todos-' + colId) || '[]'); }
         catch { return []; }
     }
-
-    function saveItems(colId, items) {
+    function legacySave(colId, items) {
         localStorage.setItem('lb-todos-' + colId, JSON.stringify(items));
     }
+
+    // ── Rendering ─────────────────────────────────────────────────────────────
+    const listEls = {};
 
     function escHtml(s) {
         return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     }
 
-    function renderList(listEl, col) {
-        const items = loadItems(col.id);
+    function renderList(col) {
+        const listEl = listEls[col.id];
+        if (!listEl) return;
+
+        const items = WORKER_ACTIVE ? state[col.id] : legacyLoad(col.id);
+
         listEl.innerHTML = '';
-        if (items.length === 0) {
+        if (!items.length) {
             listEl.innerHTML = `<div class="empty-state">All clear ✓</div>`;
             return;
         }
-        items.forEach((item, idx) => {
+
+        items.forEach(item => {
             const div = document.createElement('div');
             div.className = 'todo-item';
             div.innerHTML = `
                 <div class="check-wrap">${CIRCLE[col.color]}</div>
                 <span class="todo-text">${escHtml(item.text)}</span>`;
-            div.addEventListener('click', () => removeItem(listEl, col, idx));
+            div.addEventListener('click', () => completeItem(col, item, div));
             listEl.appendChild(div);
         });
     }
 
-    function removeItem(listEl, col, idx) {
-        const nodes = listEl.querySelectorAll('.todo-item');
-        const node  = nodes[idx];
-        if (!node) return;
-        node.querySelector('.check-wrap').innerHTML = CHECK[col.color];
-        node.classList.add('removing');
-        setTimeout(() => {
-            const items = loadItems(col.id);
-            items.splice(idx, 1);
-            saveItems(col.id, items);
-            renderList(listEl, col);
+    function renderAll() {
+        COLS.forEach(col => renderList(col));
+    }
+
+    // ── Add item ──────────────────────────────────────────────────────────────
+    async function addItem(col, text) {
+        text = text.trim();
+        if (!text) return;
+
+        if (!WORKER_ACTIVE) {
+            const items = legacyLoad(col.id);
+            items.unshift({ id: Date.now(), text });
+            legacySave(col.id, items);
+            renderList(col);
+            return;
+        }
+
+        // Optimistic add with temp ID
+        const tempId = 'tmp-' + Date.now();
+        state[col.id].unshift({ id: tempId, text });
+        saveCache();
+        renderList(col);
+
+        try {
+            const r = await fetch(`${WORKER}/todos/add`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-worker-secret': getSecret() },
+                body: JSON.stringify({ text, category: col.id }),
+            });
+            const data = await r.json();
+            if (r.ok && data.id) {
+                // Promote temp ID to real Notion page ID
+                const item = state[col.id].find(it => it.id === tempId);
+                if (item) item.id = data.id;
+                saveCache();
+            } else {
+                revert(col, tempId);
+            }
+        } catch {
+            revert(col, tempId);
+        }
+    }
+
+    function revert(col, tempId) {
+        state[col.id] = state[col.id].filter(it => it.id !== tempId);
+        saveCache();
+        renderList(col);
+    }
+
+    // ── Complete item ─────────────────────────────────────────────────────────
+    async function completeItem(col, item, el) {
+        if (!el) return;
+
+        if (!WORKER_ACTIVE) {
+            el.querySelector('.check-wrap').innerHTML = CHECK[col.color];
+            el.classList.add('removing');
+            setTimeout(() => {
+                const items = legacyLoad(col.id);
+                const idx = items.findIndex(it => it.id === item.id);
+                if (idx !== -1) items.splice(idx, 1);
+                legacySave(col.id, items);
+                renderList(col);
+            }, 250);
+            return;
+        }
+
+        // Animate, remove from state, then tell Notion
+        el.querySelector('.check-wrap').innerHTML = CHECK[col.color];
+        el.classList.add('removing');
+
+        setTimeout(async () => {
+            state[col.id] = state[col.id].filter(it => it.id !== item.id);
+            saveCache();
+            renderList(col);
+
+            // No server call needed for temp-only items
+            if (!item.id || item.id.startsWith('tmp-')) return;
+
+            try {
+                const r = await fetch(`${WORKER}/todos/complete`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'x-worker-secret': getSecret() },
+                    body: JSON.stringify({ pageId: item.id }),
+                });
+                if (!r.ok) {
+                    // Revert — item wasn't marked done in Notion
+                    state[col.id].unshift(item);
+                    saveCache();
+                    renderList(col);
+                }
+            } catch {
+                state[col.id].unshift(item);
+                saveCache();
+                renderList(col);
+            }
         }, 250);
     }
 
-    function addItem(listEl, col, text) {
-        text = text.trim();
-        if (!text) return;
-        const items = loadItems(col.id);
-        items.unshift({ id: Date.now(), text });
-        saveItems(col.id, items);
-        renderList(listEl, col);
+    // ── Worker sync ───────────────────────────────────────────────────────────
+    async function syncFromWorker() {
+        try {
+            const r    = await fetch(`${WORKER}/todos?t=${Date.now()}`);
+            const data = await r.json();
+            if (!r.ok) return;
+
+            state.home     = data.home     || [];
+            state.life     = data.life     || [];
+            state.seasonal = data.seasonal || [];
+
+            saveCache();
+            renderAll();
+        } catch {
+            // Network error — keep existing state from cache
+        }
     }
 
+    // ── Build columns ─────────────────────────────────────────────────────────
     function buildCol(col) {
         const el = document.createElement('div');
         el.className = `col col-${col.color}`;
@@ -218,10 +364,11 @@
 
         const listEl = document.createElement('div');
         listEl.className = 'todos';
+        listEls[col.id] = listEl;
 
-        btn.addEventListener('click', () => { addItem(listEl, col, input.value); input.value = ''; });
+        btn.addEventListener('click', () => { addItem(col, input.value); input.value = ''; });
         input.addEventListener('keydown', e => {
-            if (e.key === 'Enter') { addItem(listEl, col, input.value); input.value = ''; }
+            if (e.key === 'Enter') { addItem(col, input.value); input.value = ''; }
         });
 
         addRow.appendChild(input);
@@ -229,11 +376,20 @@
         el.appendChild(addRow);
         el.appendChild(listEl);
 
-        renderList(listEl, col);
         return el;
     }
 
+    // ── Init ──────────────────────────────────────────────────────────────────
     const app = document.getElementById('app');
     COLS.forEach(col => app.appendChild(buildCol(col)));
+
+    if (WORKER_ACTIVE) {
+        loadCache();      // show stale data instantly
+        renderAll();
+        syncFromWorker(); // then fetch fresh from Notion via Worker
+        setInterval(syncFromWorker, 60 * 1000);
+    } else {
+        renderAll();      // pure localStorage, same as before
+    }
 </script>
 </html>

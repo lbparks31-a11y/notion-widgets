@@ -1,8 +1,11 @@
 // lb-widget-sync Cloudflare Worker
 //
 // GET  /walking-data         → reads Daily Walking & Weight Log from Notion (no auth)
-// POST /complete-todo        → marks a Notion page Done + removes from todos.json (requires x-worker-secret)
-// POST /log-steps            → appends a walking entry to walking_log.json   (requires x-worker-secret)
+// GET  /todos                → reads active to-dos from Notion To-Dos DB (no auth)
+// POST /todos/add            → creates a new to-do in Notion (requires x-worker-secret)
+// POST /todos/complete       → marks a to-do Done=true in Notion (requires x-worker-secret)
+// POST /complete-todo        → legacy: marks a Notion page Done + removes from todos.json (requires x-worker-secret)
+// POST /log-steps            → appends a walking entry to walking_log.json (requires x-worker-secret)
 //
 // Secrets to set via `wrangler secret put`:
 //   NOTION_TOKEN    — Libby's Notion integration token
@@ -18,11 +21,31 @@ const CORS = {
 const GITHUB_REPO    = 'lbparks31-a11y/notion-widgets';
 const GITHUB_API     = 'https://api.github.com';
 const WALKING_LOG_DB = '444154c0-da44-81d9-9ca4-d54b7e0f5acb';
+const TODOS_DB       = '43d154c0-da44-81be-a813-d1b073f0c323';
 
 // Walking plan constants — only updated when the plan resets
-const PLAN_START_DATE = '2027-01-01';   // first official Fri–Thu week
-const START_WEIGHT    = 166.7;          // weight on 2026-12-29 when tracking began
+const PLAN_START_DATE = '2027-01-01';
+const START_WEIGHT    = 166.7;
 const GOAL_WEIGHT     = 150;
+
+// Notion category select value → widget column id
+const CAT_MAP = {
+  '🏠 Home':       'home',
+  'Home':          'home',
+  '📋 Life Admin': 'life',
+  'Life Admin':    'life',
+  '🎄 Seasonal':   'seasonal',
+  'Seasonal':      'seasonal',
+  '🌟 Libby':      'life',
+  'Libby':         'life',
+};
+
+// Widget column id → Notion category name
+const CAT_TO_NOTION = {
+  home:     '🏠 Home',
+  life:     '📋 Life Admin',
+  seasonal: '🎄 Seasonal',
+};
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -67,14 +90,36 @@ function decodeGhContent(raw) {
   return decodeURIComponent(escape(atob(raw.replace(/\n/g, ''))));
 }
 
-// All POST endpoints require the shared secret in x-worker-secret.
-// Returns a 401 Response if auth fails, null if ok.
 function requireSecret(request, env) {
   const provided = request.headers.get('x-worker-secret');
   if (!env.WORKER_SECRET || provided !== env.WORKER_SECRET) {
     return jsonResp({ error: 'Unauthorized' }, 401);
   }
   return null;
+}
+
+async function notionPost(path, body, token) {
+  return fetch(`https://api.notion.com/v1${path}`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Notion-Version': '2022-06-28',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+async function notionPatch(path, body, token) {
+  return fetch(`https://api.notion.com/v1${path}`, {
+    method: 'PATCH',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Notion-Version': '2022-06-28',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  });
 }
 
 // ── Main ──────────────────────────────────────────────────────────────────────
@@ -88,27 +133,15 @@ export default {
     const url = new URL(request.url);
 
     // ── GET /walking-data ─────────────────────────────────────────────────────
-    // Read-only. Returns the full walking plan payload the widget needs.
-    // No auth required — data is non-sensitive fitness info.
     if (request.method === 'GET' && url.pathname === '/walking-data') {
       if (!env.NOTION_TOKEN) {
         return jsonResp({ error: 'NOTION_TOKEN not configured' }, 503);
       }
 
-      const nResp = await fetch(
-        `https://api.notion.com/v1/databases/${WALKING_LOG_DB}/query`,
-        {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${env.NOTION_TOKEN}`,
-            'Notion-Version': '2022-06-28',
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            sorts: [{ property: 'Date', direction: 'descending' }],
-            page_size: 60,
-          }),
-        },
+      const nResp = await notionPost(
+        `/databases/${WALKING_LOG_DB}/query`,
+        { sorts: [{ property: 'Date', direction: 'descending' }], page_size: 60 },
+        env.NOTION_TOKEN,
       );
 
       if (!nResp.ok) {
@@ -135,7 +168,6 @@ export default {
         if (miles  != null) entry.miles  = miles;
         if (weight != null) {
           entry.weight = weight;
-          // Results are sorted descending — first weight found is the most recent
           if (currentWeight === null) currentWeight = weight;
         }
         if (notes) entry.notes = notes;
@@ -152,6 +184,44 @@ export default {
       });
     }
 
+    // ── GET /todos ────────────────────────────────────────────────────────────
+    // Read-only. Returns active to-dos grouped by widget column.
+    if (request.method === 'GET' && url.pathname === '/todos') {
+      if (!env.NOTION_TOKEN) {
+        return jsonResp({ error: 'NOTION_TOKEN not configured' }, 503);
+      }
+
+      const nResp = await notionPost(
+        `/databases/${TODOS_DB}/query`,
+        {
+          filter: { property: 'Done', checkbox: { equals: false } },
+          sorts:  [{ timestamp: 'created_time', direction: 'ascending' }],
+          page_size: 100,
+        },
+        env.NOTION_TOKEN,
+      );
+
+      if (!nResp.ok) {
+        const err = await nResp.text();
+        return jsonResp({ error: `Notion ${nResp.status}: ${err}` }, 502);
+      }
+
+      const nData = await nResp.json();
+      const result = { home: [], life: [], seasonal: [] };
+
+      for (const page of nData.results) {
+        const props = page.properties;
+        const text  = (props?.Name?.title || []).map(t => t.plain_text).join('').trim();
+        if (!text) continue;
+
+        const catVal = props?.Category?.select?.name || '';
+        const col    = CAT_MAP[catVal] || 'life';
+        result[col].push({ id: page.id, text });
+      }
+
+      return jsonResp(result);
+    }
+
     // ── All other routes require POST + secret ────────────────────────────────
     if (request.method !== 'POST') {
       return jsonResp({ error: 'Method not allowed' }, 405);
@@ -164,20 +234,68 @@ export default {
     try { body = await request.json(); }
     catch { return jsonResp({ error: 'Bad JSON' }, 400); }
 
-    // ── POST /complete-todo ───────────────────────────────────────────────────
-    if (url.pathname === '/complete-todo') {
-      const { pageId } = body;
-      if (!pageId) return jsonResp({ error: 'pageId required' }, 400);
+    // ── POST /todos/add ───────────────────────────────────────────────────────
+    if (url.pathname === '/todos/add') {
+      const { text, category } = body;
+      if (!text || !category) return jsonResp({ error: 'text and category required' }, 400);
 
-      const nR = await fetch(`https://api.notion.com/v1/pages/${pageId}`, {
-        method: 'PATCH',
+      const notionCat = CAT_TO_NOTION[category] || '📋 Life Admin';
+
+      const nR = await fetch('https://api.notion.com/v1/pages', {
+        method: 'POST',
         headers: {
           'Authorization': `Bearer ${env.NOTION_TOKEN}`,
           'Notion-Version': '2022-06-28',
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ properties: { Done: { checkbox: true } } }),
+        body: JSON.stringify({
+          parent: { database_id: TODOS_DB },
+          properties: {
+            Name:     { title: [{ text: { content: text } }] },
+            Category: { select: { name: notionCat } },
+            Done:     { checkbox: false },
+          },
+        }),
       });
+
+      if (!nR.ok) {
+        const err = await nR.text();
+        return jsonResp({ error: `Notion error: ${err}` }, 502);
+      }
+
+      const page = await nR.json();
+      return jsonResp({ ok: true, id: page.id });
+    }
+
+    // ── POST /todos/complete ──────────────────────────────────────────────────
+    if (url.pathname === '/todos/complete') {
+      const { pageId } = body;
+      if (!pageId) return jsonResp({ error: 'pageId required' }, 400);
+
+      const nR = await notionPatch(
+        `/pages/${pageId}`,
+        { properties: { Done: { checkbox: true } } },
+        env.NOTION_TOKEN,
+      );
+
+      if (!nR.ok) {
+        const err = await nR.text();
+        return jsonResp({ error: `Notion error: ${err}` }, 502);
+      }
+
+      return jsonResp({ ok: true });
+    }
+
+    // ── POST /complete-todo (legacy) ──────────────────────────────────────────
+    if (url.pathname === '/complete-todo') {
+      const { pageId } = body;
+      if (!pageId) return jsonResp({ error: 'pageId required' }, 400);
+
+      const nR = await notionPatch(
+        `/pages/${pageId}`,
+        { properties: { Done: { checkbox: true } } },
+        env.NOTION_TOKEN,
+      );
       if (!nR.ok) {
         const err = await nR.text();
         return jsonResp({ error: `Notion error: ${err}` }, 502);
