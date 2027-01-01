@@ -22,7 +22,7 @@ const GITHUB_REPO    = 'lbparks31-a11y/notion-widgets';
 const GITHUB_API     = 'https://api.github.com';
 const WALKING_LOG_DB = '444154c0-da44-81d9-9ca4-d54b7e0f5acb';
 const TODOS_DB       = '43d154c0-da44-81be-a813-d1b073f0c323';
-const RECIPES_DB     = '61f154c0-da44-8203-9979-810310ba7c8d';
+const RECIPES_DB     = 'ccc154c0-da44-834d-9010-071c99a26671';
 const HABITS_DB      = '448154c0-da44-817d-ab4f-c4b3bc40a4d1';
 
 // Walking plan constants — only updated when the plan resets
@@ -225,41 +225,47 @@ export default {
     }
 
     // ── GET /dinners-data ─────────────────────────────────────────────────────
+    // Tries Notion first; falls back to dinners.json on GitHub Pages.
+    // To enable live Notion: share The Organized Kitchen / Recipes DB with the Libby integration.
     if (request.method === 'GET' && url.pathname === '/dinners-data') {
-      if (!env.NOTION_TOKEN) {
-        return jsonResp({ error: 'NOTION_TOKEN not configured' }, 503);
-      }
+      if (env.NOTION_TOKEN) {
+        const nResp = await notionPost(
+          `/databases/${RECIPES_DB}/query`,
+          {
+            filter:    { property: 'Make This Week', checkbox: { equals: true } },
+            page_size: 20,
+          },
+          env.NOTION_TOKEN,
+        );
 
-      const nResp = await notionPost(
-        `/databases/${RECIPES_DB}/query`,
-        {
-          filter:    { property: 'Make This Week', checkbox: { equals: true } },
-          page_size: 20,
-        },
-        env.NOTION_TOKEN,
-      );
-
-      if (!nResp.ok) {
-        const err = await nResp.text();
-        return jsonResp({ error: `Notion ${nResp.status}: ${err}` }, 502);
-      }
-
-      const nData = await nResp.json();
-      const meals = {};
-
-      for (const page of nData.results) {
-        const props = page.properties;
-        const name  = (props?.Recipes?.title || []).map(t => t.plain_text).join('').trim();
-        const days  = (props?.Day?.multi_select || []).map(o => o.name);
-        const pts   = props?.['WW Points']?.number ?? null;
-        const link  = props?.URL?.url || '';
-
-        for (const day of days) {
-          meals[day] = { name, points: pts, url: link };
+        if (nResp.ok) {
+          const nData = await nResp.json();
+          const meals = {};
+          for (const page of nData.results) {
+            const props = page.properties;
+            const name  = (props?.Recipes?.title || []).map(t => t.plain_text).join('').trim();
+            const days  = (props?.Day?.multi_select || []).map(o => o.name);
+            const pts   = props?.['WW Points']?.number ?? null;
+            const link  = props?.URL?.url || '';
+            for (const day of days) meals[day] = { name, points: pts, url: link };
+          }
+          return jsonResp({ meals, source: 'notion', updated: new Date().toISOString() });
         }
       }
 
-      return jsonResp({ meals, updated: new Date().toISOString() });
+      // Fall back to cached dinners.json on GitHub Pages
+      try {
+        const r = await fetch(
+          'https://raw.githubusercontent.com/lbparks31-a11y/notion-widgets/master/dinners.json?t=' + Date.now(),
+          { headers: { 'User-Agent': 'lb-widget-sync' } },
+        );
+        if (r.ok) {
+          const data = await r.json();
+          return jsonResp({ meals: data.meals || {}, source: 'cache', updated: data.updated });
+        }
+      } catch { /* fall through */ }
+
+      return jsonResp({ meals: {}, source: 'error', error: 'No dinner data available' });
     }
 
     // ── GET /habits-data ──────────────────────────────────────────────────────

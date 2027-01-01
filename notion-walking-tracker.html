@@ -16,172 +16,134 @@
         }
         .card {
             flex: 1;
-            background: #ede8df;
+            background: #faf6ef;
             border-radius: 20px;
-            border: 1px solid rgba(61,43,31,0.12);
+            border: 1px solid rgba(45,36,23,0.12);
             display: flex;
             flex-direction: column;
-            padding: 14px 18px 12px;
+            padding: 14px 16px 12px;
             overflow: hidden;
         }
 
+        /* ── Header ─────────────────────────────────────────── */
         .header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding-bottom: 10px;
-            border-bottom: 1px solid rgba(61,43,31,0.1);
+            display: flex; align-items: center; justify-content: space-between;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(45,36,23,0.1);
             flex-shrink: 0;
         }
-        .header-left { display: flex; align-items: center; gap: 6px; }
         .title {
             font-family: 'Courier New', monospace;
-            font-size: 12px; font-weight: 700;
-            letter-spacing: 2px; text-transform: uppercase;
-            color: #3d2b1f;
+            font-size: 11px; font-weight: 700;
+            letter-spacing: 2.5px; text-transform: uppercase;
+            color: #7a6849;
         }
         .date-lbl {
             font-family: 'Courier New', monospace;
-            font-size: 9px; color: #8b7355;
+            font-size: 9px; color: #9a8465;
         }
 
+        /* ── Step display ────────────────────────────────────── */
         .step-section {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 10px 0 6px;
+            display: flex; flex-direction: column; align-items: center;
+            padding: 10px 0 8px;
             flex-shrink: 0;
         }
         .step-day-label {
             font-family: 'Courier New', monospace;
-            font-size: 8px; letter-spacing: 1.5px;
-            text-transform: uppercase; color: #8b7355;
-            margin-bottom: 2px;
+            font-size: 8px; letter-spacing: 1.5px; text-transform: uppercase;
+            color: #9a8465; margin-bottom: 2px;
         }
         .step-count {
+            font-family: Georgia, 'Times New Roman', serif;
             font-size: 54px; font-weight: 700;
-            color: #3d2b1f; letter-spacing: -2px; line-height: 1;
+            color: #2d2417; letter-spacing: -1px; line-height: 1;
         }
-        .step-none { font-size: 36px; color: rgba(61,43,31,0.3); }
+        .step-none { color: rgba(45,36,23,0.22); }
         .goal-sub {
             font-family: 'Courier New', monospace;
-            font-size: 9px; color: #8b7355; margin-top: 3px;
+            font-size: 9px; color: #9a8465; margin-top: 3px;
         }
         .progress-wrap { width: 100%; padding: 8px 0 3px; }
         .progress-track {
-            width: 100%; height: 11px;
-            background: rgba(61,43,31,0.1);
-            border-radius: 6px; overflow: hidden;
+            width: 100%; height: 10px;
+            background: rgba(45,36,23,0.09); border-radius: 6px; overflow: hidden;
         }
-        .progress-fill {
-            height: 100%; border-radius: 6px;
-            transition: width 0.6s ease;
-        }
-        .fill-hit { background: #6b8f5a; }
-        .fill-low { background: #c4b090; }
-        .progress-meta {
-            display: flex;
-            justify-content: space-between;
-            margin-top: 3px;
-        }
-        .encourage {
-            font-family: 'Courier New', monospace;
-            font-size: 9px; color: #6b8f5a;
-        }
-        .pct-lbl {
-            font-family: 'Courier New', monospace;
-            font-size: 8px; color: #8b7355;
-        }
+        .progress-fill { height: 100%; border-radius: 6px; transition: width 0.6s ease; }
+        .fill-hit { background: #8a9a7b; }
+        .fill-low { background: #c4a882; }
+        .progress-meta { display: flex; justify-content: space-between; margin-top: 3px; }
+        .encourage { font-family: 'Courier New', monospace; font-size: 9px; color: #8a9a7b; }
+        .pct-lbl   { font-family: 'Courier New', monospace; font-size: 8px; color: #9a8465; }
 
+        /* ── Stat cards ──────────────────────────────────────── */
         .stat-cards {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 6px;
-            padding: 6px 0;
-            flex-shrink: 0;
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 6px; padding: 4px 0 6px; flex-shrink: 0;
         }
         .stat-card {
-            background: rgba(255,255,255,0.72);
-            border-radius: 10px;
+            background: rgba(255,255,255,0.75); border-radius: 10px;
             padding: 7px 8px 6px;
         }
         .stat-lbl {
             font-family: 'Courier New', monospace;
-            font-size: 7px; letter-spacing: 0.8px;
-            text-transform: uppercase; color: #8b7355;
-            margin-bottom: 2px;
+            font-size: 7px; letter-spacing: 0.8px; text-transform: uppercase;
+            color: #9a8465; margin-bottom: 2px;
         }
         .stat-val {
+            font-family: Georgia, 'Times New Roman', serif;
             font-size: 16px; font-weight: 700;
-            color: #3d2b1f; letter-spacing: -0.5px; line-height: 1.1;
+            color: #2d2417; letter-spacing: -0.3px; line-height: 1.1;
         }
-        .stat-unit {
-            font-family: 'Courier New', monospace;
-            font-size: 8px; color: #8b7355;
-        }
-        .val-pos { color: #5a7848; }
-        .val-neg { color: #c97e84; }
+        .stat-unit { font-family: 'Courier New', monospace; font-size: 8px; color: #9a8465; }
+        .val-pos { color: #6a8a5a; }
+        .val-neg { color: #a06060; }
 
+        /* ── Bar chart ───────────────────────────────────────── */
         .bar-chart {
             flex: 1;
-            display: flex;
-            align-items: flex-end;
-            gap: 5px;
+            display: flex; align-items: flex-end; gap: 4px;
             padding: 4px 0 0;
             min-height: 0;
         }
         .bar-col {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 4px;
-            height: 100%;
-            justify-content: flex-end;
+            flex: 1; display: flex; flex-direction: column;
+            align-items: center; gap: 3px;
+            height: 100%; justify-content: flex-end;
         }
         .bar-bg {
             width: 100%; flex: 1;
             display: flex; align-items: flex-end;
-            background: rgba(61,43,31,0.07);
-            border-radius: 5px;
-            overflow: hidden;
-            min-height: 16px;
+            background: rgba(45,36,23,0.07); border-radius: 4px;
+            overflow: hidden; min-height: 12px;
         }
-        .bar-fill { width: 100%; border-radius: 5px; }
-        .bar-fill.hit { background: #6b8f5a; }
-        .bar-fill.low { background: #c4b090; }
-        .bar-fill.stub { background: rgba(61,43,31,0.14); height: 3px !important; }
-        .bar-fill.today-stub { background: rgba(107,143,90,0.3); height: 3px !important; }
+        .bar-fill { width: 100%; border-radius: 4px; }
+        .bar-fill.hit        { background: #8a9a7b; }
+        .bar-fill.low        { background: #c4a882; }
+        .bar-fill.stub       { background: rgba(45,36,23,0.12); height: 3px !important; }
+        .bar-fill.today-stub { background: rgba(138,154,123,0.35); height: 3px !important; }
         .bar-date {
             font-family: 'Courier New', monospace;
-            font-size: 7px; color: #8b7355;
-            flex-shrink: 0;
+            font-size: 7px; color: #9a8465; flex-shrink: 0;
         }
-        .bar-date.today { color: #5a7848; font-weight: 700; }
+        .bar-date.today { color: #8a9a7b; font-weight: 700; }
 
+        /* ── Footer ──────────────────────────────────────────── */
         .footer {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
+            display: flex; align-items: center; justify-content: space-between;
             padding-top: 8px;
-            border-top: 1px solid rgba(61,43,31,0.1);
+            border-top: 1px solid rgba(45,36,23,0.1);
             flex-shrink: 0;
         }
-        .footer-txt {
-            font-family: 'Courier New', monospace;
-            font-size: 8px; color: #8b7355;
-        }
-        .footer-plan {
-            font-family: 'Courier New', monospace;
-            font-size: 8px; color: #5a7848;
-        }
-        .footer-plan.behind { color: #c97e84; }
-        .footer-plan.neutral { color: #8b7355; }
+        .footer-txt  { font-family: 'Courier New', monospace; font-size: 8px; color: #9a8465; }
+        .footer-plan { font-family: 'Courier New', monospace; font-size: 8px; color: #8a9a7b; }
+        .footer-plan.behind  { color: #a06060; }
+        .footer-plan.neutral { color: #9a8465; }
     </style>
 </head>
 <body>
     <div class="card" id="card">
-        <div style="font-family:Courier New,monospace;font-size:11px;color:#8b7355;text-align:center;flex:1;display:flex;align-items:center;justify-content:center;">Loading…</div>
+        <div style="font-family:Courier New,monospace;font-size:11px;color:#9a8465;text-align:center;flex:1;display:flex;align-items:center;justify-content:center;">Loading…</div>
     </div>
     <script>
         const DATA_URL  = 'https://lb-widget-sync.lmbeer31.workers.dev/walking-data';
@@ -218,13 +180,12 @@
             }
             const pct = latestSteps > 0 ? Math.min(Math.round((latestSteps / STEP_GOAL) * 100), 100) : 0;
 
-            // Weight stats
             const currentWeight = +(data.current_weight || 0);
             const startWeight   = +(data.start_weight   || currentWeight);
             const goalWeight    = +(data.goal_weight    || 150);
             const lbsToGo = Math.max(0, +(currentWeight - goalWeight).toFixed(1));
 
-            // Week change (earliest weight in past 7 days vs current)
+            // Week weight change
             const sevenAgo = new Date(today); sevenAgo.setDate(today.getDate() - 7);
             let earliestW = null;
             for (const k of Object.keys(days).sort()) {
@@ -241,48 +202,49 @@
             let planStatus = '', planCls = '';
             if (planStart && today < planStart) {
                 const lost = +(startWeight - currentWeight).toFixed(1);
-                if (lost > 0) { planStatus = 'ahead of plan ✨'; planCls = ''; }
-                else { planStatus = `plan starts ${MONTHS[planStart.getMonth()]} ${planStart.getDate()}`; planCls = 'neutral'; }
+                if (lost > 0)  { planStatus = 'ahead of plan ✨'; planCls = ''; }
+                else           { planStatus = `starts ${MONTHS[planStart.getMonth()]} ${planStart.getDate()}`; planCls = 'neutral'; }
             } else if (planStart) {
                 const weeksIn  = (today - planStart) / (86400000 * 7);
                 const expected = (startWeight - goalWeight) * weeksIn / 26;
                 const actual   = startWeight - currentWeight;
-                if (actual >= expected + 0.5)      { planStatus = 'ahead of plan ✨'; planCls = ''; }
-                else if (actual < expected - 0.5)  { planStatus = 'behind plan'; planCls = 'behind'; }
-                else                               { planStatus = 'on plan'; planCls = 'neutral'; }
+                if (actual >= expected + 0.5)     { planStatus = 'ahead of plan ✨'; planCls = ''; }
+                else if (actual < expected - 0.5) { planStatus = 'behind plan'; planCls = 'behind'; }
+                else                              { planStatus = 'on plan'; planCls = 'neutral'; }
             }
 
-            // 7-day chart (last 7 days ending today)
+            // 7-day bar chart
             const chartDays = Array.from({length: 7}, (_, i) => {
                 const d = new Date(today); d.setDate(today.getDate() - 6 + i); return d;
             });
             const maxSteps = Math.max(...chartDays.map(d => days[dateKey(d)]?.steps || 0), STEP_GOAL, 1);
 
-            const barHtml = chartDays.map(d => {
-                const k      = dateKey(d);
-                const entry  = days[k] || {};
-                const steps  = entry.steps || 0;
+            const barHtml = chartDays.map((d, i) => {
+                const k       = dateKey(d);
+                const steps   = days[k]?.steps || 0;
                 const isToday = k === todayStr;
-                const heightPct = steps > 0 ? Math.max(4, Math.round((steps / maxSteps) * 100)) : 3;
-                const barCls = steps === 0 ? (isToday ? 'today-stub' : 'stub')
-                             : (steps >= STEP_GOAL ? 'hit' : 'low');
+                const h       = steps > 0 ? Math.max(4, Math.round((steps / maxSteps) * 100)) : 3;
+                const barCls  = steps === 0
+                    ? (isToday ? 'today-stub' : 'stub')
+                    : (steps >= STEP_GOAL ? 'hit' : 'low');
                 const dateNum = d.getDate();
-                const monthLbl = (d.getDate() === 1 || i === 0) ? `${MONTHS[d.getMonth()].slice(0,1)}` : '';
+                const prefix  = (d.getDate() === 1 || i === 0)
+                    ? MONTHS[d.getMonth()].slice(0,1) : '';
                 return `
                 <div class="bar-col">
                     <div class="bar-bg">
-                        <div class="bar-fill ${barCls}" style="height:${steps>0 ? heightPct+'%' : '3px'}"></div>
+                        <div class="bar-fill ${barCls}" style="height:${steps>0?h+'%':'3px'}"></div>
                     </div>
-                    <div class="bar-date${isToday?' today':''}">${monthLbl}${dateNum}</div>
+                    <div class="bar-date${isToday?' today':''}">${prefix}${dateNum}</div>
                 </div>`;
             }).join('');
 
             // Latest step day label
             let dayLabel = '—';
             if (latestKey) {
-                const ld = new Date(latestKey + 'T00:00:00');
+                const ld   = new Date(latestKey + 'T00:00:00');
                 const yest = new Date(today); yest.setDate(today.getDate() - 1);
-                if (latestKey === todayStr)         dayLabel = 'today';
+                if (latestKey === todayStr)           dayLabel = 'today';
                 else if (latestKey === dateKey(yest)) dayLabel = 'yesterday';
                 else dayLabel = `${DAYS_ABR[ld.getDay()]} ${MONTHS[ld.getMonth()]} ${ld.getDate()}`;
             }
@@ -291,7 +253,7 @@
 
             const weekChgHtml = weekChange !== null
                 ? `<span class="stat-val ${weekChange < 0 ? 'val-pos' : weekChange > 0 ? 'val-neg' : ''}">${weekChange > 0 ? '+' : ''}${weekChange}</span><span class="stat-unit"> lbs</span>`
-                : `<span class="stat-val" style="color:rgba(61,43,31,0.3)">—</span>`;
+                : `<span class="stat-val" style="color:rgba(45,36,23,0.25)">—</span>`;
 
             const stepHtml = latestSteps > 0
                 ? `<div class="step-count">${latestSteps.toLocaleString()}</div>`
@@ -299,10 +261,7 @@
 
             card.innerHTML = `
                 <div class="header">
-                    <div class="header-left">
-                        <span style="font-size:14px">🚶‍♀️</span>
-                        <span class="title">Walking</span>
-                    </div>
+                    <span class="title">Walking</span>
                     <span class="date-lbl">${todayLabel}</span>
                 </div>
 
@@ -324,7 +283,7 @@
                 <div class="stat-cards">
                     <div class="stat-card">
                         <div class="stat-lbl">Current</div>
-                        <div><span class="stat-val">${currentWeight || '—'}</span><span class="stat-unit"> lbs</span></div>
+                        <div><span class="stat-val">${currentWeight||'—'}</span><span class="stat-unit"> lbs</span></div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-lbl">This week</div>
@@ -347,11 +306,13 @@
         async function loadAndRender() {
             try {
                 const r = await fetch(DATA_URL + '?t=' + Date.now());
+                if (!r.ok) throw new Error(r.status);
                 const data = await r.json();
+                if (data.error) throw new Error(data.error);
                 render(data);
-            } catch {
+            } catch (e) {
                 const c = document.getElementById('card');
-                if (c) c.innerHTML = '<div style="padding:20px;font-family:Courier New,monospace;font-size:11px;color:#8b7355;">Could not load data</div>';
+                if (c) c.innerHTML = `<div style="padding:20px;font-family:Courier New,monospace;font-size:10px;color:#9a8465;text-align:center;flex:1;display:flex;align-items:center;justify-content:center;">Could not load data<br><span style="font-size:8px;opacity:0.6;margin-top:4px;display:block">${e.message||''}</span></div>`;
             }
         }
 

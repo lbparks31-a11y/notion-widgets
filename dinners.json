@@ -1,0 +1,13 @@
+{
+  "week": "2026-12-28",
+  "meals": {
+    "Monday":    { "name": "Lemon Herb Baked Chicken",      "points": 1 },
+    "Tuesday":   { "name": "Thai Basil Chicken",            "points": 2 },
+    "Wednesday": { "name": "Egg Roll in a Bowl",            "points": 3 },
+    "Thursday":  { "name": "Turkey Chili",                  "points": 3 },
+    "Friday":    { "name": "Greek Chicken Bowl",            "points": 2 },
+    "Saturday":  { "name": "Shrimp Scampi Zucchini Noodles","points": 3 },
+    "Sunday":    { "name": "Baked Cod with Lemon and Capers","points": 0 }
+  },
+  "updated": "2026-12-31T00:00:00.000Z"
+}
