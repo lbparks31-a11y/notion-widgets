@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dinners</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: transparent;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+        }
+        .card {
+            flex: 1;
+            background: #ede8df;
+            border-radius: 20px;
+            border: 1px solid rgba(61,43,31,0.12);
+            display: flex;
+            flex-direction: column;
+            padding: 14px 18px 12px;
+            overflow: hidden;
+        }
+
+        .header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(61,43,31,0.1);
+            flex-shrink: 0;
+        }
+        .header-left { display: flex; align-items: baseline; gap: 8px; }
+        .title-label {
+            font-family: 'Courier New', monospace;
+            font-size: 8px; font-weight: 700;
+            letter-spacing: 2px; text-transform: uppercase;
+            color: #8b7355;
+        }
+        .title {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 16px; font-weight: 700;
+            color: #3d2b1f;
+        }
+        .updated-lbl {
+            font-family: 'Courier New', monospace;
+            font-size: 8px; color: rgba(139,115,85,0.6);
+        }
+
+        .week-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            padding: 10px 0 2px;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .day-card {
+            background: rgba(255,255,255,0.55);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            padding: 7px 6px 6px;
+            gap: 4px;
+            overflow: hidden;
+        }
+        .day-card.today {
+            background: rgba(107,143,90,0.18);
+            border: 1px solid rgba(107,143,90,0.35);
+        }
+        .day-card.empty {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .day-name {
+            font-family: 'Courier New', monospace;
+            font-size: 8px; font-weight: 700;
+            letter-spacing: 0.5px; text-transform: uppercase;
+            color: #8b7355;
+            flex-shrink: 0;
+        }
+        .day-name.today { color: #4a6b38; }
+
+        .meal-name {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 10px;
+            color: #3d2b1f;
+            line-height: 1.25;
+            flex: 1;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+        }
+        .meal-name.none {
+            color: rgba(61,43,31,0.2);
+            font-style: italic;
+            font-size: 9px;
+        }
+
+        .meal-pts {
+            font-family: 'Courier New', monospace;
+            font-size: 8px;
+            color: #7a9870;
+            flex-shrink: 0;
+        }
+        .meal-pts-zero { color: #8b7355; }
+
+        .footer {
+            display: flex;
+            align-items: center;
+            padding-top: 8px;
+            border-top: 1px solid rgba(61,43,31,0.1);
+            flex-shrink: 0;
+        }
+        .footer-txt {
+            font-family: 'Courier New', monospace;
+            font-size: 8px; color: rgba(139,115,85,0.55);
+        }
+    </style>
+</head>
+<body>
+    <div class="card" id="card">
+        <div style="font-family:Courier New,monospace;font-size:11px;color:#8b7355;text-align:center;flex:1;display:flex;align-items:center;justify-content:center;">Loading…</div>
+    </div>
+    <script>
+        const DATA_URL  = 'https://lb-widget-sync.lmbeer31.workers.dev/dinners-data';
+        const WEEK_DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+        const DAY_ABRS  = ['M','Tu','W','Th','F','Sa','Su'];
+        const JS_DAY    = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+        function render(data) {
+            const card = document.getElementById('card');
+            const meals  = data.meals || {};
+            const today  = new Date();
+            const todayName = JS_DAY[today.getDay()];
+
+            const dayCardsHtml = WEEK_DAYS.map((day, i) => {
+                const meal    = meals[day];
+                const isToday = day === todayName;
+                const name    = meal?.name || '';
+                const pts     = meal?.points;
+                const ptsStr  = pts != null ? `${pts} pt${pts === 1 ? '' : 's'}` : '';
+
+                return `
+                <div class="day-card${isToday ? ' today' : ''}${!name ? ' empty' : ''}">
+                    <div class="day-name${isToday ? ' today' : ''}">${DAY_ABRS[i]}</div>
+                    <div class="meal-name${!name ? ' none' : ''}">${name || '—'}</div>
+                    ${ptsStr ? `<div class="meal-pts${pts === 0 ? ' meal-pts-zero' : ''}">${ptsStr}</div>` : ''}
+                </div>`;
+            }).join('');
+
+            const updatedLabel = data.updated
+                ? `syncs every 30 min`
+                : 'live from Notion';
+
+            card.innerHTML = `
+                <div class="header">
+                    <div class="header-left">
+                        <span class="title-label">This week</span>
+                        <span class="title">Dinners</span>
+                    </div>
+                    <span class="updated-lbl">${updatedLabel}</span>
+                </div>
+
+                <div class="week-grid">${dayCardsHtml}</div>
+
+                <div class="footer">
+                    <span class="footer-txt">Mark "Make This Week" in Notion to update · Libby can help</span>
+                </div>`;
+        }
+
+        async function loadAndRender() {
+            try {
+                const r = await fetch(DATA_URL + '?t=' + Date.now());
+                const data = await r.json();
+                render(data);
+            } catch {
+                const c = document.getElementById('card');
+                if (c) c.innerHTML = '<div style="padding:20px;font-family:Courier New,monospace;font-size:11px;color:#8b7355;">Could not load data</div>';
+            }
+        }
+
+        loadAndRender();
+        setInterval(loadAndRender, 5 * 60 * 1000);
+    </script>
+</body>
+</html>

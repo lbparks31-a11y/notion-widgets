@@ -3,10 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Walking Log</title>
+    <title>Walking</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             background: transparent;
@@ -15,12 +14,11 @@
             flex-direction: column;
             padding: 12px;
         }
-
         .card {
             flex: 1;
-            background: #f5ede0;
+            background: #ede8df;
             border-radius: 20px;
-            border: 1px solid rgba(107,76,42,0.15);
+            border: 1px solid rgba(61,43,31,0.12);
             display: flex;
             flex-direction: column;
             padding: 14px 18px 12px;
@@ -32,277 +30,328 @@
             align-items: center;
             justify-content: space-between;
             padding-bottom: 10px;
-            border-bottom: 1px solid rgba(107,76,42,0.15);
+            border-bottom: 1px solid rgba(61,43,31,0.1);
             flex-shrink: 0;
         }
+        .header-left { display: flex; align-items: center; gap: 6px; }
         .title {
             font-family: 'Courier New', monospace;
             font-size: 12px; font-weight: 700;
-            letter-spacing: 2.5px; text-transform: uppercase;
-            color: #6b4c2a;
+            letter-spacing: 2px; text-transform: uppercase;
+            color: #3d2b1f;
         }
-        .week-badge {
+        .date-lbl {
             font-family: 'Courier New', monospace;
-            font-size: 9px; color: #c4a06a;
+            font-size: 9px; color: #8b7355;
         }
 
-        .body-grid {
-            flex: 1;
-            display: grid;
-            grid-template-columns: 1fr 112px;
-            gap: 12px;
-            padding: 10px 0 8px;
-            min-height: 0;
-            overflow: hidden;
-        }
-
-        .day-list {
+        .step-section {
             display: flex;
             flex-direction: column;
-            gap: 1px;
-            overflow: hidden;
-        }
-        .day-row {
-            display: flex;
             align-items: center;
-            gap: 7px;
-            padding: 5px 6px;
-            border-radius: 8px;
+            padding: 10px 0 6px;
+            flex-shrink: 0;
         }
-        .day-row.today { background: rgba(107,76,42,0.07); }
+        .step-day-label {
+            font-family: 'Courier New', monospace;
+            font-size: 8px; letter-spacing: 1.5px;
+            text-transform: uppercase; color: #8b7355;
+            margin-bottom: 2px;
+        }
+        .step-count {
+            font-size: 54px; font-weight: 700;
+            color: #3d2b1f; letter-spacing: -2px; line-height: 1;
+        }
+        .step-none { font-size: 36px; color: rgba(61,43,31,0.3); }
+        .goal-sub {
+            font-family: 'Courier New', monospace;
+            font-size: 9px; color: #8b7355; margin-top: 3px;
+        }
+        .progress-wrap { width: 100%; padding: 8px 0 3px; }
+        .progress-track {
+            width: 100%; height: 11px;
+            background: rgba(61,43,31,0.1);
+            border-radius: 6px; overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%; border-radius: 6px;
+            transition: width 0.6s ease;
+        }
+        .fill-hit { background: #6b8f5a; }
+        .fill-low { background: #c4b090; }
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 3px;
+        }
+        .encourage {
+            font-family: 'Courier New', monospace;
+            font-size: 9px; color: #6b8f5a;
+        }
+        .pct-lbl {
+            font-family: 'Courier New', monospace;
+            font-size: 8px; color: #8b7355;
+        }
 
-        .day-name {
+        .stat-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            padding: 6px 0;
+            flex-shrink: 0;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.72);
+            border-radius: 10px;
+            padding: 7px 8px 6px;
+        }
+        .stat-lbl {
             font-family: 'Courier New', monospace;
-            font-size: 9px; font-weight: 700;
-            letter-spacing: 0.5px; text-transform: uppercase;
-            color: #c4a06a;
-            width: 26px; flex-shrink: 0;
+            font-size: 7px; letter-spacing: 0.8px;
+            text-transform: uppercase; color: #8b7355;
+            margin-bottom: 2px;
         }
-        .day-name.today-lbl { color: #8b3c3c; }
-        .day-date-lbl {
+        .stat-val {
+            font-size: 16px; font-weight: 700;
+            color: #3d2b1f; letter-spacing: -0.5px; line-height: 1.1;
+        }
+        .stat-unit {
             font-family: 'Courier New', monospace;
-            font-size: 8px; color: rgba(196,160,106,0.65);
-            width: 38px; flex-shrink: 0;
+            font-size: 8px; color: #8b7355;
         }
-        .bar-wrap {
-            flex: 1; height: 7px;
-            background: rgba(107,76,42,0.08);
-            border-radius: 4px;
-            overflow: hidden;
-        }
-        .bar-fill {
-            height: 100%; border-radius: 4px;
-            transition: width 0.5s ease;
-        }
-        .bar-hit  { background: #5a7848; }
-        .bar-low  { background: #c97e84; }
-        .step-num {
-            font-family: 'Courier New', monospace;
-            font-size: 9px; color: #6b4c2a;
-            width: 44px; text-align: right; flex-shrink: 0;
-        }
-        .step-num.none { color: rgba(196,160,106,0.35); }
-        .miles-lbl {
-            font-family: 'Courier New', monospace;
-            font-size: 8px; color: #c4a06a;
-            width: 30px; flex-shrink: 0;
-        }
+        .val-pos { color: #5a7848; }
+        .val-neg { color: #c97e84; }
 
-        .stats-panel {
-            background: rgba(212,224,200,0.55);
-            border-radius: 12px;
-            padding: 10px 10px 8px;
+        .bar-chart {
+            flex: 1;
+            display: flex;
+            align-items: flex-end;
+            gap: 5px;
+            padding: 4px 0 0;
+            min-height: 0;
+        }
+        .bar-col {
+            flex: 1;
             display: flex;
             flex-direction: column;
-            gap: 7px;
+            align-items: center;
+            gap: 4px;
+            height: 100%;
+            justify-content: flex-end;
         }
-        .sp-lbl {
+        .bar-bg {
+            width: 100%; flex: 1;
+            display: flex; align-items: flex-end;
+            background: rgba(61,43,31,0.07);
+            border-radius: 5px;
+            overflow: hidden;
+            min-height: 16px;
+        }
+        .bar-fill { width: 100%; border-radius: 5px; }
+        .bar-fill.hit { background: #6b8f5a; }
+        .bar-fill.low { background: #c4b090; }
+        .bar-fill.stub { background: rgba(61,43,31,0.14); height: 3px !important; }
+        .bar-fill.today-stub { background: rgba(107,143,90,0.3); height: 3px !important; }
+        .bar-date {
             font-family: 'Courier New', monospace;
-            font-size: 7px; font-weight: 700;
-            letter-spacing: 1.5px; text-transform: uppercase;
-            color: #7a9870;
+            font-size: 7px; color: #8b7355;
+            flex-shrink: 0;
         }
-        .sp-val {
-            font-size: 19px; font-weight: 700;
-            color: #3a5828; letter-spacing: -0.5px; line-height: 1.1;
-        }
-        .sp-unit {
-            font-family: 'Courier New', monospace;
-            font-size: 7px; color: #7a9870;
-        }
-        .sp-row { display: flex; align-items: baseline; gap: 3px; }
-        .sp-divider { border: none; border-top: 1px solid rgba(58,88,40,0.15); }
-        .sp-sub {
-            font-family: 'Courier New', monospace;
-            font-size: 7px; color: #7a9870;
-        }
+        .bar-date.today { color: #5a7848; font-weight: 700; }
 
         .footer {
             display: flex;
             align-items: center;
+            justify-content: space-between;
             padding-top: 8px;
-            border-top: 1px solid rgba(107,76,42,0.1);
+            border-top: 1px solid rgba(61,43,31,0.1);
             flex-shrink: 0;
         }
         .footer-txt {
             font-family: 'Courier New', monospace;
-            font-size: 8px; color: rgba(196,160,106,0.55);
-            letter-spacing: 0.3px;
+            font-size: 8px; color: #8b7355;
         }
+        .footer-plan {
+            font-family: 'Courier New', monospace;
+            font-size: 8px; color: #5a7848;
+        }
+        .footer-plan.behind { color: #c97e84; }
+        .footer-plan.neutral { color: #8b7355; }
     </style>
 </head>
 <body>
     <div class="card" id="card">
-        <div style="font-family:Courier New,monospace;font-size:11px;color:#c4a06a;text-align:center;flex:1;display:flex;align-items:center;justify-content:center;">Loading…</div>
+        <div style="font-family:Courier New,monospace;font-size:11px;color:#8b7355;text-align:center;flex:1;display:flex;align-items:center;justify-content:center;">Loading…</div>
     </div>
-
     <script>
-        // ── Data source ─────────────────────────────────────────────────────────
-        // After deploying the Cloudflare Worker, replace DATA_URL with:
-        //   https://lb-widget-sync.YOUR-CF-ACCOUNT.workers.dev/walking-data
-        // Find your account name after running: cd /tmp/notion-widgets/worker && wrangler deploy
-        // Until then, the widget reads the JSON file (Libby keeps it in sync).
-        const DATA_URL = 'https://lb-widget-sync.lmbeer31.workers.dev/walking-data';
-
-        const DAYS   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-        const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        const DATA_URL  = 'https://lb-widget-sync.lmbeer31.workers.dev/walking-data';
+        const STEP_GOAL = 9500;
+        const DAYS_ABR  = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+        const DAYS_FULL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+        const MONTHS    = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
         function dateKey(d) {
             return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
         }
 
+        function encouragement(pct) {
+            if (pct >= 100) return 'goal hit ✓';
+            if (pct >= 95)  return 'so close girlie';
+            if (pct >= 75)  return 'keep moving';
+            if (pct >= 50)  return 'halfway there';
+            if (pct >= 25)  return 'just getting started';
+            return "let's go";
+        }
+
         function render(data) {
             const card = document.getElementById('card');
-
-            // All plan parameters from JSON — never hardcoded here
-            const planStart    = data.start_date ? new Date(data.start_date + 'T00:00:00') : null;
-            const startWeight  = data.start_weight  || data.current_weight || 150;
-            const currentWeight = +(data.current_weight || startWeight);
-            const goalWeight   = +(data.goal_weight   || 150);
-
-            const target    = Math.round(1575000 / currentWeight);           // step target scales with weight
-            const lbsLost   = Math.max(0, +(startWeight - currentWeight).toFixed(1));
-            const lbsToGo   = Math.max(0, +(currentWeight - goalWeight).toFixed(1));
-            const weeksLeft  = Math.ceil(lbsToGo);                           // 1 lb/week pace
-
             const today = new Date();
-            today.setHours(0, 0, 0, 0);
+            today.setHours(0,0,0,0);
             const todayStr = dateKey(today);
-            const daysData = data.days || {};
+            const days = data.days || {};
 
-            // Week window: plan uses Fri–Thu weeks anchored to start_date.
-            // Before the plan starts, show a rolling 7-day window ending today.
-            let weekDays, weekLabel;
-            if (!planStart || today < planStart) {
-                weekDays = Array.from({length: 7}, (_, i) => {
-                    const d = new Date(today);
-                    d.setDate(today.getDate() - 6 + i);
-                    return d;
-                });
-                weekLabel = planStart
-                    ? `Starts ${MONTHS[planStart.getMonth()]} ${planStart.getDate()}`
-                    : 'Pre-plan';
-            } else {
-                const daysSinceStart = Math.floor((today - planStart) / 86400000);
-                const weekNum = Math.floor(daysSinceStart / 7) + 1;
-                const ws = new Date(planStart);
-                ws.setDate(planStart.getDate() + (weekNum - 1) * 7);
-                weekDays = Array.from({length: 7}, (_, i) => {
-                    const d = new Date(ws);
-                    d.setDate(ws.getDate() + i);
-                    return d;
-                });
-                weekLabel = `Week ${weekNum}`;
+            // Latest step entry
+            const sortedKeys = Object.keys(days).sort().reverse();
+            let latestSteps = 0, latestKey = null;
+            for (const k of sortedKeys) {
+                if (days[k]?.steps) { latestSteps = days[k].steps; latestKey = k; break; }
+            }
+            const pct = latestSteps > 0 ? Math.min(Math.round((latestSteps / STEP_GOAL) * 100), 100) : 0;
+
+            // Weight stats
+            const currentWeight = +(data.current_weight || 0);
+            const startWeight   = +(data.start_weight   || currentWeight);
+            const goalWeight    = +(data.goal_weight    || 150);
+            const lbsToGo = Math.max(0, +(currentWeight - goalWeight).toFixed(1));
+
+            // Week change (earliest weight in past 7 days vs current)
+            const sevenAgo = new Date(today); sevenAgo.setDate(today.getDate() - 7);
+            let earliestW = null;
+            for (const k of Object.keys(days).sort()) {
+                const d = new Date(k + 'T00:00:00');
+                if (d >= sevenAgo && d <= today && days[k].weight != null) {
+                    if (earliestW === null) earliestW = days[k].weight;
+                }
+            }
+            const weekChange = (earliestW !== null && currentWeight)
+                ? +(currentWeight - earliestW).toFixed(1) : null;
+
+            // Plan status
+            const planStart = data.start_date ? new Date(data.start_date + 'T00:00:00') : null;
+            let planStatus = '', planCls = '';
+            if (planStart && today < planStart) {
+                const lost = +(startWeight - currentWeight).toFixed(1);
+                if (lost > 0) { planStatus = 'ahead of plan ✨'; planCls = ''; }
+                else { planStatus = `plan starts ${MONTHS[planStart.getMonth()]} ${planStart.getDate()}`; planCls = 'neutral'; }
+            } else if (planStart) {
+                const weeksIn  = (today - planStart) / (86400000 * 7);
+                const expected = (startWeight - goalWeight) * weeksIn / 26;
+                const actual   = startWeight - currentWeight;
+                if (actual >= expected + 0.5)      { planStatus = 'ahead of plan ✨'; planCls = ''; }
+                else if (actual < expected - 0.5)  { planStatus = 'behind plan'; planCls = 'behind'; }
+                else                               { planStatus = 'on plan'; planCls = 'neutral'; }
             }
 
-            // Week totals
-            let weekSteps = 0;
-            weekDays.forEach(d => {
-                const e = daysData[dateKey(d)];
-                if (e?.steps) weekSteps += e.steps;
+            // 7-day chart (last 7 days ending today)
+            const chartDays = Array.from({length: 7}, (_, i) => {
+                const d = new Date(today); d.setDate(today.getDate() - 6 + i); return d;
             });
-            const weekGoal = target * 7;
-            const weekPct  = weekGoal > 0 ? Math.min(Math.round((weekSteps / weekGoal) * 100), 100) : 0;
+            const maxSteps = Math.max(...chartDays.map(d => days[dateKey(d)]?.steps || 0), STEP_GOAL, 1);
 
-            // Week date range badge
-            const ws0 = weekDays[0], we0 = weekDays[6];
-            const rangeLabel = `${MONTHS[ws0.getMonth()]} ${ws0.getDate()}–${MONTHS[we0.getMonth()]} ${we0.getDate()}`;
-
-            // Day rows
-            const dayRowsHtml = weekDays.map(d => {
-                const key     = dateKey(d);
-                const entry   = daysData[key] || {};
-                const isToday = key === todayStr;
-                const future  = d > today && !isToday;
-                const steps   = entry.steps || 0;
-                const pct     = steps > 0 ? Math.min((steps / target) * 100, 100) : 0;
-                const barCls  = steps >= target ? 'bar-hit' : 'bar-low';
-                const stepTxt = steps > 0 ? steps.toLocaleString() : (future ? '' : '—');
-                const miTxt   = entry.miles ? `${(+entry.miles).toFixed(1)}mi` : '';
-
+            const barHtml = chartDays.map(d => {
+                const k      = dateKey(d);
+                const entry  = days[k] || {};
+                const steps  = entry.steps || 0;
+                const isToday = k === todayStr;
+                const heightPct = steps > 0 ? Math.max(4, Math.round((steps / maxSteps) * 100)) : 3;
+                const barCls = steps === 0 ? (isToday ? 'today-stub' : 'stub')
+                             : (steps >= STEP_GOAL ? 'hit' : 'low');
+                const dateNum = d.getDate();
+                const monthLbl = (d.getDate() === 1 || i === 0) ? `${MONTHS[d.getMonth()].slice(0,1)}` : '';
                 return `
-                <div class="day-row${isToday ? ' today' : ''}">
-                    <span class="day-name${isToday ? ' today-lbl' : ''}">${DAYS[d.getDay()]}</span>
-                    <span class="day-date-lbl">${MONTHS[d.getMonth()]} ${d.getDate()}</span>
-                    <div class="bar-wrap">
-                        ${steps > 0 ? `<div class="bar-fill ${barCls}" style="width:${pct}%"></div>` : ''}
+                <div class="bar-col">
+                    <div class="bar-bg">
+                        <div class="bar-fill ${barCls}" style="height:${steps>0 ? heightPct+'%' : '3px'}"></div>
                     </div>
-                    <span class="step-num${!steps ? ' none' : ''}">${stepTxt}</span>
-                    <span class="miles-lbl">${miTxt}</span>
+                    <div class="bar-date${isToday?' today':''}">${monthLbl}${dateNum}</div>
                 </div>`;
             }).join('');
 
+            // Latest step day label
+            let dayLabel = '—';
+            if (latestKey) {
+                const ld = new Date(latestKey + 'T00:00:00');
+                const yest = new Date(today); yest.setDate(today.getDate() - 1);
+                if (latestKey === todayStr)         dayLabel = 'today';
+                else if (latestKey === dateKey(yest)) dayLabel = 'yesterday';
+                else dayLabel = `${DAYS_ABR[ld.getDay()]} ${MONTHS[ld.getMonth()]} ${ld.getDate()}`;
+            }
+
+            const todayLabel = `${DAYS_FULL[today.getDay()]}, ${MONTHS[today.getMonth()]} ${today.getDate()}`;
+
+            const weekChgHtml = weekChange !== null
+                ? `<span class="stat-val ${weekChange < 0 ? 'val-pos' : weekChange > 0 ? 'val-neg' : ''}">${weekChange > 0 ? '+' : ''}${weekChange}</span><span class="stat-unit"> lbs</span>`
+                : `<span class="stat-val" style="color:rgba(61,43,31,0.3)">—</span>`;
+
+            const stepHtml = latestSteps > 0
+                ? `<div class="step-count">${latestSteps.toLocaleString()}</div>`
+                : `<div class="step-count step-none">—</div>`;
+
             card.innerHTML = `
                 <div class="header">
-                    <div class="title">Walking Log</div>
-                    <div class="week-badge">${weekLabel} &nbsp;·&nbsp; ${rangeLabel}</div>
+                    <div class="header-left">
+                        <span style="font-size:14px">🚶‍♀️</span>
+                        <span class="title">Walking</span>
+                    </div>
+                    <span class="date-lbl">${todayLabel}</span>
                 </div>
 
-                <div class="body-grid">
-                    <div class="day-list">${dayRowsHtml}</div>
-
-                    <div class="stats-panel">
-                        <div class="sp-lbl">This week</div>
-                        <div>
-                            <div class="sp-row">
-                                <span class="sp-val">${weekPct}</span>
-                                <span class="sp-unit">%</span>
-                            </div>
-                            <div class="sp-sub">${weekSteps.toLocaleString()} steps</div>
-                            <div class="sp-sub">Goal ${weekGoal.toLocaleString()}</div>
+                <div class="step-section">
+                    <div class="step-day-label">${dayLabel}</div>
+                    ${stepHtml}
+                    <div class="goal-sub">goal ${STEP_GOAL.toLocaleString()}</div>
+                    <div class="progress-wrap">
+                        <div class="progress-track">
+                            <div class="progress-fill ${pct >= 100 ? 'fill-hit' : 'fill-low'}" style="width:${pct}%"></div>
                         </div>
-                        <hr class="sp-divider">
-                        <div class="sp-lbl">Progress</div>
-                        <div>
-                            <div class="sp-row">
-                                <span class="sp-val">${lbsLost > 0 ? lbsLost.toFixed(1) : '—'}</span>
-                                <span class="sp-unit">lost</span>
-                            </div>
+                        <div class="progress-meta">
+                            <span class="encourage">${encouragement(pct)}</span>
+                            <span class="pct-lbl">${pct}%</span>
                         </div>
-                        <div>
-                            <div class="sp-row">
-                                <span class="sp-val">${lbsToGo.toFixed(1)}</span>
-                                <span class="sp-unit">to go</span>
-                            </div>
-                        </div>
-                        <div class="sp-sub">${currentWeight} lbs</div>
-                        <div class="sp-sub">${weeksLeft} wks left</div>
                     </div>
                 </div>
 
+                <div class="stat-cards">
+                    <div class="stat-card">
+                        <div class="stat-lbl">Current</div>
+                        <div><span class="stat-val">${currentWeight || '—'}</span><span class="stat-unit"> lbs</span></div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-lbl">This week</div>
+                        <div>${weekChgHtml}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-lbl">Goal</div>
+                        <div><span class="stat-val">${goalWeight}</span><span class="stat-unit"> · late Apr</span></div>
+                    </div>
+                </div>
+
+                <div class="bar-chart">${barHtml}</div>
+
                 <div class="footer">
-                    <span class="footer-txt">Log steps in Notion or tell Libby · syncs every 30 min</span>
+                    <span class="footer-txt">${lbsToGo > 0 ? lbsToGo.toFixed(1) + ' lbs to go' : 'goal reached!'}</span>
+                    <span class="footer-plan ${planCls}">${planStatus}</span>
                 </div>`;
         }
 
         async function loadAndRender() {
             try {
-                const r    = await fetch(DATA_URL + '?t=' + Date.now());
+                const r = await fetch(DATA_URL + '?t=' + Date.now());
                 const data = await r.json();
                 render(data);
             } catch {
                 const c = document.getElementById('card');
-                if (c) c.innerHTML = '<div style="padding:20px;font-family:Courier New,monospace;font-size:11px;color:#c4a06a;">Could not load data</div>';
+                if (c) c.innerHTML = '<div style="padding:20px;font-family:Courier New,monospace;font-size:11px;color:#8b7355;">Could not load data</div>';
             }
         }
 

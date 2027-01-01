@@ -22,6 +22,8 @@ const GITHUB_REPO    = 'lbparks31-a11y/notion-widgets';
 const GITHUB_API     = 'https://api.github.com';
 const WALKING_LOG_DB = '444154c0-da44-81d9-9ca4-d54b7e0f5acb';
 const TODOS_DB       = '43d154c0-da44-81be-a813-d1b073f0c323';
+const RECIPES_DB     = '61f154c0-da44-8203-9979-810310ba7c8d';
+const HABITS_DB      = '448154c0-da44-817d-ab4f-c4b3bc40a4d1';
 
 // Walking plan constants — only updated when the plan resets
 const PLAN_START_DATE = '2027-01-01';
@@ -220,6 +222,96 @@ export default {
       }
 
       return jsonResp(result);
+    }
+
+    // ── GET /dinners-data ─────────────────────────────────────────────────────
+    if (request.method === 'GET' && url.pathname === '/dinners-data') {
+      if (!env.NOTION_TOKEN) {
+        return jsonResp({ error: 'NOTION_TOKEN not configured' }, 503);
+      }
+
+      const nResp = await notionPost(
+        `/databases/${RECIPES_DB}/query`,
+        {
+          filter:    { property: 'Make This Week', checkbox: { equals: true } },
+          page_size: 20,
+        },
+        env.NOTION_TOKEN,
+      );
+
+      if (!nResp.ok) {
+        const err = await nResp.text();
+        return jsonResp({ error: `Notion ${nResp.status}: ${err}` }, 502);
+      }
+
+      const nData = await nResp.json();
+      const meals = {};
+
+      for (const page of nData.results) {
+        const props = page.properties;
+        const name  = (props?.Recipes?.title || []).map(t => t.plain_text).join('').trim();
+        const days  = (props?.Day?.multi_select || []).map(o => o.name);
+        const pts   = props?.['WW Points']?.number ?? null;
+        const link  = props?.URL?.url || '';
+
+        for (const day of days) {
+          meals[day] = { name, points: pts, url: link };
+        }
+      }
+
+      return jsonResp({ meals, updated: new Date().toISOString() });
+    }
+
+    // ── GET /habits-data ──────────────────────────────────────────────────────
+    if (request.method === 'GET' && url.pathname === '/habits-data') {
+      if (!env.NOTION_TOKEN) {
+        return jsonResp({ error: 'NOTION_TOKEN not configured' }, 503);
+      }
+
+      // Mon–Sun of the current week (UTC)
+      const now = new Date();
+      const dow = now.getUTCDay(); // 0=Sun
+      const monday = new Date(now);
+      monday.setUTCDate(now.getUTCDate() + (dow === 0 ? -6 : 1 - dow));
+      monday.setUTCHours(0,0,0,0);
+      const sunday = new Date(monday);
+      sunday.setUTCDate(monday.getUTCDate() + 6);
+      const fmt = d => d.toISOString().slice(0, 10);
+
+      const nResp = await notionPost(
+        `/databases/${HABITS_DB}/query`,
+        {
+          filter: {
+            and: [
+              { property: 'Date', date: { on_or_after:  fmt(monday) } },
+              { property: 'Date', date: { on_or_before: fmt(sunday) } },
+            ],
+          },
+          page_size: 14,
+        },
+        env.NOTION_TOKEN,
+      );
+
+      if (!nResp.ok) {
+        const err = await nResp.text();
+        return jsonResp({ error: `Notion ${nResp.status}: ${err}` }, 502);
+      }
+
+      const nData  = await nResp.json();
+      const habits = {};
+
+      for (const page of nData.results) {
+        const props   = page.properties;
+        const dateVal = props?.Date?.date?.start;
+        if (!dateVal) continue;
+        habits[dateVal] = {
+          walk:     !!props?.Walk?.checkbox,
+          water:    !!props?.Water?.checkbox,
+          ww_track: !!props?.['WW Track']?.checkbox,
+        };
+      }
+
+      return jsonResp({ habits, week_start: fmt(monday), week_end: fmt(sunday) });
     }
 
     // ── All other routes require POST + secret ────────────────────────────────
